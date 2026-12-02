@@ -2,7 +2,7 @@ from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, HttpUrl, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,6 +25,15 @@ class Settings(BaseSettings):
     refresh_cookie_domain: str | None = None
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     database_url: str | None = None
+    reniec_api_url: HttpUrl | None = None
+    reniec_api_token: SecretStr | None = None
+
+    @field_validator("reniec_api_url")
+    @classmethod
+    def require_https_provider(cls, value):
+        if value is not None and (value.scheme != "https" or value.username or value.password):
+            raise ValueError("RENIEC_API_URL debe utilizar HTTPS sin credenciales en la URL.")
+        return value
 
     model_config = SettingsConfigDict(
         env_file=".env",

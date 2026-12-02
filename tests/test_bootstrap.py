@@ -63,6 +63,11 @@ def test_every_openapi_operation_has_a_valid_spanish_summary() -> None:
         ("post", "/api/v1/agencies/{agency_id}/deactivate"): "Desactivar agencia operativa",
         ("get", "/api/v1/agencies/{agency_id}/users"): "Listar usuarios de agencia",
         ("post", "/api/v1/agencies/{agency_id}/users"): "Crear identidad de agencia",
+        ("post", "/api/v1/clients"): "Registrar cliente validado",
+        ("post", "/api/v1/clients/search"): "Buscar cliente por documento",
+        ("patch", "/api/v1/clients/{client_id}"): "Actualizar contacto del cliente",
+        ("post", "/api/v1/clients/identity-lookup"): "Consultar identidad en RENIEC",
+        ("get", "/api/v1/destinations"): "Listar agencias operativas",
     }
     actual_summaries = {
         (method.lower(), path): operation.get("summary")
