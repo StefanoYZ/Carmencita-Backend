@@ -33,6 +33,8 @@ PERMISSION_CATALOG = {
     "SHIPMENTS_CREATE": "Admitir envíos presenciales y pre-registros.",
     "SHIPMENTS_UPDATE": "Corregir envíos modificables.",
     "SHIPMENTS_CANCEL": "Anular pre-registros elegibles.",
+    "PAYMENTS_READ": "Consultar intentos de pago autorizados.",
+    "PAYMENTS_CREATE": "Registrar cobros y conciliar intentos online.",
 }
 
 PERMISSION_ASSIGNABLE_ROLES = {
@@ -51,4 +53,7 @@ for permission in ("CLIENTS_READ", "CLIENTS_CREATE", "CLIENTS_UPDATE", "DESTINAT
     PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "SECRETARY"})
 
 for permission in ("SHIPMENTS_READ", "SHIPMENTS_CREATE", "SHIPMENTS_UPDATE", "SHIPMENTS_CANCEL"):
+    PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "SECRETARY"})
+
+for permission in ("PAYMENTS_READ", "PAYMENTS_CREATE"):
     PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "SECRETARY"})

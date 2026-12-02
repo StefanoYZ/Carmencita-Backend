@@ -80,6 +80,15 @@ def test_every_openapi_operation_has_a_valid_spanish_summary() -> None:
         ("post", "/api/v1/shipments/{shipment_id}/admit"): "Admitir pre-registro vigente",
         ("post", "/api/v1/shipments/{shipment_id}/cancel"): "Anular pre-registro elegible",
         ("post", "/api/v1/public/pre-registrations"): "Crear pre-registro público",
+        ("get", "/api/v1/shipments/{shipment_id}/payments"): "Consultar intentos de pago",
+        ("post", "/api/v1/shipments/{shipment_id}/agency-payment"): "Registrar cobro en agencia",
+        ("post", "/api/v1/shipments/prepaid"): "Admitir envío con cobro",
+        ("post", "/api/v1/public/payments"): "Procesar intento online verificado",
+        ("post", "/api/v1/payments/mercadopago/webhook"): "Verificar notificación de pago",
+        ("post", "/api/v1/payments/{payment_id}/reconcile"): "Conciliar intento online pendiente",
+        ("get", "/api/v1/public/payment-options"): "Consultar disponibilidad de checkout",
+        ("post", "/api/v1/public/payment-context"): "Verificar solicitud de cobro",
+        ("post", "/api/v1/public/payment-status"): "Consultar resultado online autorizado",
     }
     actual_summaries = {
         (method.lower(), path): operation.get("summary")
