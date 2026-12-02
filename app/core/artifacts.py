@@ -70,7 +70,11 @@ class GcsArtifactStore:
     def delete(self, key: str) -> None:
         if not re.fullmatch(r"[a-f0-9]{64}", key):
             raise ValueError("Invalid object key")
-        self.bucket.blob(key).delete()
+        try:
+            self.bucket.blob(key).delete()
+        except Exception as error:
+            if getattr(error,"code",None) != 404:
+                raise AuthError("STORAGE_UNAVAILABLE","No se pudo eliminar el objeto privado.",status_code=503) from None
 
 
 def get_artifact_store():

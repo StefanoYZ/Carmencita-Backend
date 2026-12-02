@@ -37,3 +37,10 @@ def test_artifact_store_uses_opaque_keys_checks_hash_and_rejects_paths(tmp_path)
     (tmp_path / key).write_bytes(b"tampered")
     with pytest.raises(AuthError):
         verified_bytes(store, key, hashlib.sha256(b"synthetic document").hexdigest())
+
+
+def test_accepted_cdr_for_a_different_document_cannot_mark_this_receipt_issued():
+    expected={"serie":"B001","correlativo":"1","company":{"ruc":"synthetic-issuer"}}
+    document="<ApplicationResponse><ReceiverParty><PartyIdentification><ID>synthetic-issuer</ID></PartyIdentification></ReceiverParty><DocumentResponse><Response><ResponseCode>0</ResponseCode></Response><DocumentReference><ID>B001-99</ID></DocumentReference></DocumentResponse></ApplicationResponse>"
+    with pytest.raises(AuthError):
+        LycetBetaProvider(Settings(_env_file=None)).parse({"sunatResponse":{"cdrResponse":{"code":"0"},"cdrZip":cdr(document)}},expected_payload=expected)

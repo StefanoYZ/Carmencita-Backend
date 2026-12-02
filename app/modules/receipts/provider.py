@@ -56,7 +56,7 @@ class LycetBetaProvider:
         except httpx.HTTPError:
             raise AuthError("RECEIPT_PROVIDER_UNAVAILABLE", "No se verificó el resultado de emisión; consulta el mismo documento antes de reintentar.", status_code=503) from None
 
-    def parse(self, data: dict) -> ReceiptResult:
+    def parse(self, data: dict, *, expected_payload: dict | None = None) -> ReceiptResult:
         try:
             sunat = data.get("sunatResponse", data)
             cdr = sunat["cdrResponse"]
@@ -89,6 +89,21 @@ class LycetBetaProvider:
                             root = ElementTree.fromstring(document)
                             if root.findtext(".//{*}ResponseCode") != code:
                                 raise ValueError("CDR code mismatch")
+                            if expected_payload:
+                                reference = root.findtext(".//{*}DocumentReference/{*}ID") or ""
+                                receiver = root.findtext(".//{*}ReceiverParty/{*}PartyIdentification/{*}ID")
+                                series, number = reference.rsplit("-", 1)
+                                if series != expected_payload["serie"] or int(number) != int(expected_payload["correlativo"]) or receiver != expected_payload["company"]["ruc"]:
+                                    raise ValueError("CDR belongs to another fiscal document or issuer")
+                    if kind == "xml" and expected_payload:
+                        if b"\x00" in content or b"<!DOCTYPE" in content.upper() or b"<!ENTITY" in content.upper():
+                            raise ValueError("Unsafe signed XML")
+                        invoice = ElementTree.fromstring(content)
+                        reference = invoice.findtext("./{*}ID") or ""
+                        supplier = invoice.findtext(".//{*}AccountingSupplierParty/{*}Party/{*}PartyIdentification/{*}ID")
+                        series, number = reference.rsplit("-", 1)
+                        if series != expected_payload["serie"] or int(number) != int(expected_payload["correlativo"]) or supplier != expected_payload["company"]["ruc"]:
+                            raise ValueError("Signed XML does not match the requested fiscal document")
                     files[kind] = content
             status = "ISSUED" if code == "0" and not cdr.get("notes") else "OBSERVED" if code == "0" or int(code) >= 4000 else "REJECTED"
             return ReceiptResult(status, code, files=files)
@@ -104,7 +119,7 @@ class LycetBetaProvider:
                 })
             else:
                 result = await self._request("POST", "/api/v1/invoice/send", payload=payload)
-            return self.parse(result.json())
+            return self.parse(result.json(), expected_payload=payload)
         except ValueError:
             raise AuthError("RECEIPT_PROVIDER_INVALID", "El proveedor no devolvió un documento válido.", status_code=502) from None
 

@@ -1,4 +1,5 @@
 import base64
+import json
 from io import BytesIO
 import zipfile
 from uuid import uuid4
@@ -36,14 +37,21 @@ def provider(monkeypatch, tmp_path, *, timeout=False, code="0"):
                       lycet_client_token="synthetic-token", sunat_company_json='{"ruc":"' + ruc + '","razonSocial":"Emisor sintético","address":{}}',
                       sunat_boleta_series="B001", sunat_factura_series="F001")
     calls = []
-    content = BytesIO()
-    with zipfile.ZipFile(content, "w") as archive:
-        archive.writestr("cdr.xml", f"<ApplicationResponse><Response><ResponseCode>{code}</ResponseCode></Response></ApplicationResponse>")
     def handler(request):
         calls.append(request.method)
         if timeout:
             raise httpx.ReadTimeout("synthetic timeout", request=request)
-        return httpx.Response(200, json={"xml": "<Invoice>synthetic</Invoice>", "sunatResponse": {
+        document = json.loads(request.content) if request.method == "POST" else None
+        series = document["serie"] if document else request.url.params["serie"]
+        number = document["correlativo"] if document else request.url.params["numero"]
+        issuer = document["company"]["ruc"] if document else request.url.params["ruc"]
+        reference = f"{series}-{number}"
+        content = BytesIO()
+        with zipfile.ZipFile(content, "w") as archive:
+            archive.writestr("cdr.xml", f"<ApplicationResponse><ReceiverParty><PartyIdentification><ID>{issuer}</ID></PartyIdentification></ReceiverParty>"
+                f"<DocumentResponse><Response><ResponseCode>{code}</ResponseCode></Response><DocumentReference><ID>{reference}</ID></DocumentReference></DocumentResponse></ApplicationResponse>")
+        xml = f"<Invoice><ID>{reference}</ID><AccountingSupplierParty><Party><PartyIdentification><ID>{issuer}</ID></PartyIdentification></Party></AccountingSupplierParty></Invoice>"
+        return httpx.Response(200, json={"xml": xml, "sunatResponse": {
             "cdrResponse": {"code": code}, "cdrZip": base64.b64encode(content.getvalue()).decode(),
         }})
     monkeypatch.setitem(app.dependency_overrides, get_receipt_provider, lambda: LycetBetaProvider(config, transport=httpx.MockTransport(handler)))
@@ -74,7 +82,7 @@ def test_receipt_provider_success_is_idempotent_and_downloads_are_private(real_c
     assert client.post(f"/api/v1/payments/{pid}/receipt", headers=headers, json=payload).json() == receipt
     assert calls == ["POST"]
     file = client.get(f"/api/v1/receipts/{receipt['receiptId']}/files/xml", headers=headers)
-    assert file.status_code == 200 and file.content == b"<Invoice>synthetic</Invoice>"
+    assert file.status_code == 200 and b"<ID>B001-1</ID>" in file.content
     assert file.headers["cache-control"] == "private, no-store"
     assert client.get(f"/api/v1/receipts/{receipt['receiptId']}/files/xml").status_code == 401
     assert "objectKey" not in receipt and "providerPayload" not in receipt

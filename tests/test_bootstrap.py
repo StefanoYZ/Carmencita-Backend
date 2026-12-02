@@ -117,6 +117,19 @@ def test_every_openapi_operation_has_a_valid_spanish_summary() -> None:
         ("post", "/api/v1/pickups"): "Registrar solicitud de recojo",
         ("post", "/api/v1/pickups/{pickup_id}/status"): "Actualizar recojo mediante transición",
         ("post", "/api/v1/public/assistant/guide"): "Guiar datos sin acciones",
+        ("post", "/api/v1/public/claims"): "Registrar reclamo público validado",
+        ("post", "/api/v1/public/claims/search"): "Consultar resumen público limitado",
+        ("post", "/api/v1/public/claims/evidence-access"): "Autorizar evidencia del titular",
+        ("post", "/api/v1/public/claims/{case_code}/attachments"): "Adjuntar imagen pública autorizada",
+        ("get", "/api/v1/claims"): "Consultar reclamos y alertas",
+        ("post", "/api/v1/claims"): "Registrar reclamo presencial validado",
+        ("get", "/api/v1/claims/{claim_id}"): "Consultar expediente interno autorizado",
+        ("post", "/api/v1/claims/{claim_id}/attention"): "Registrar primera atención responsable",
+        ("post", "/api/v1/claims/{claim_id}/status"): "Transicionar expediente con validación",
+        ("post", "/api/v1/claims/{claim_id}/resolutions"): "Registrar resolución sin autocertificar",
+        ("post", "/api/v1/claims/{claim_id}/resolutions/{resolution_id}/verify"): "Verificar compensación con separación",
+        ("post", "/api/v1/claims/{claim_id}/attachments"): "Adjuntar evidencia interna saneada",
+        ("get", "/api/v1/claims/{claim_id}/attachments/{attachment_id}"): "Descargar evidencia por alcance",
     }
     actual_summaries = {
         (method.lower(), path): operation.get("summary")
