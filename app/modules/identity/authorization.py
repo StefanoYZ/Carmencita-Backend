@@ -47,6 +47,9 @@ PERMISSION_CATALOG = {
     "REPORTS_EXPORT": "Exportar reportes operativos por filtros autorizados.",
     "PICKUPS_READ": "Consultar solicitudes de recojo de la agencia.",
     "PICKUPS_MANAGE": "Registrar y actualizar recojos de la agencia.",
+    "CLAIMS_READ": "Consultar reclamos y evidencias del alcance autorizado.",
+    "CLAIMS_MANAGE": "Atender reclamos y registrar resoluciones de agencia.",
+    "CLAIMS_VERIFY": "Verificar compensaciones de forma independiente.",
 }
 
 PERMISSION_ASSIGNABLE_ROLES = {
@@ -58,6 +61,7 @@ AGENCY_ADMIN_DEFAULT_PERMISSIONS = frozenset({
     "AGENCIES_READ", "USERS_READ", "USERS_CREATE", "USERS_UPDATE",
     "USERS_ASSIGN_ROLE", "ROLES_READ",
     "LOAD_ORDERS_READ",
+    "CLAIMS_READ", "CLAIMS_VERIFY",
 })
 for permission in AGENCY_ADMIN_DEFAULT_PERMISSIONS:
     PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "AGENCY_ADMIN"})
@@ -81,3 +85,6 @@ for permission in ("LOAD_ORDERS_MANAGE", "LOAD_TRAIN"):
 PERMISSION_ASSIGNABLE_ROLES["ML_READ"] = frozenset({"ADMIN", "LOADER"})
 for permission in ("PICKUPS_READ","PICKUPS_MANAGE"):
     PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN","SECRETARY"})
+PERMISSION_ASSIGNABLE_ROLES["CLAIMS_READ"] = frozenset({"ADMIN","AGENCY_ADMIN","SECRETARY"})
+PERMISSION_ASSIGNABLE_ROLES["CLAIMS_MANAGE"] = frozenset({"ADMIN","SECRETARY"})
+PERMISSION_ASSIGNABLE_ROLES["CLAIMS_VERIFY"] = frozenset({"ADMIN","AGENCY_ADMIN"})

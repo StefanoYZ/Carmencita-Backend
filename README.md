@@ -2,7 +2,8 @@
 
 Migración incremental de CarmencitaExpress. Se reutiliza y amplía la base válida de
 `dev`, con SQL versionado explícito y pruebas aisladas/nativas por incremento.
-No equivale todavía a una migración completa ni a una versión desplegable.
+El alcance funcional de módulos está construido para validación local; no equivale
+a importación del legacy, aceptación de proveedores ni a una versión desplegable.
 
 ## Desarrollo local
 
@@ -89,11 +90,17 @@ autorización para que un access token antiguo no reviva al reactivar una cuenta
 ## Límites actuales
 
 - No desplegar esta versión ni ejecutar scripts contra cloud.
-- Identity, agencias, clientes/destinos, cotización y la base de envíos están verificados localmente.
+- Incluye Identity, agencias, clientes/destinos, cotización, envíos, pagos,
+  comprobantes, tracking/entrega, carga, pipeline ML, reportes, recojos,
+  asistente y reclamos, con pruebas locales por incremento.
 - Pagos incorpora registro en agencia, admisión con cobro y un adaptador online
   deshabilitado por defecto. Sus pruebas externas usan dobles; no hubo cobros reales.
-- Comprobantes, tracking/entrega, carga/ML, reportes, recojos, asistente y reclamos
-  todavía requieren sus incrementos y verificación.
+- SUNAT/Lycet, Mercado Pago/Yape, RENIEC, Groq y GCS requieren configuración y
+  aceptación externas autorizadas. Un doble de test no acredita esa aceptación.
+- No hay modelo ML aceptado: faltan órdenes representativas y un protocolo
+  comparable contra la línea base manual. INCONCLUSIVE nunca habilita recomendación.
+- Reclamos mantiene separación SECRETARY/AGENCY_ADMIN; ADMIN global consulta, no
+  autocertifica compensaciones. La purga de expedientes es explícita y dry-run por defecto.
 - La futura importación legacy necesita mapeo y validación separados. No restaurar
   su esquema sobre la base nueva.
 - Ver `AGENTS.md` para el contexto de Obsidian y las reglas de Git Flow.
@@ -105,6 +112,19 @@ autorización para que un access token antiguo no reviva al reactivar una cuenta
 - [Cotización y tarifas](app/modules/quotes/README.md).
 - [Envíos](app/modules/shipments/README.md).
 - [Pagos](app/modules/payments/README.md).
+- [Comprobantes](app/modules/receipts/README.md).
+- [Tracking y entrega](app/modules/tracking/README.md).
+- [Carga y acomodo](app/modules/loading/README.md).
+- [Entrenamiento y evaluación](app/modules/ml/README.md).
+- [Reportes](app/modules/reports/README.md).
+- [Recojos](app/modules/pickups/README.md).
+- [Asistente](app/modules/assistant/README.md).
+- [Reclamos y retención](app/modules/claims/README.md).
+
+SQL 001–014 se aplica solo mediante `scripts.apply_schema`. Las dependencias
+opcionales de GCS están en `requirements-gcs.txt`; no desactivar protecciones de
+Windows si una biblioteca nativa no es compatible. Desarrollo puede usar archivos
+privados locales fuera de Git; producción rechaza ese backend.
 
 Después de actualizar código y aplicar SQL, ejecutar explícitamente
 `python -m scripts.sync_authorization_catalog`, reiniciar la API y comprobar
