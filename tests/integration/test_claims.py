@@ -155,3 +155,35 @@ def test_claim_scope_prevents_cross_agency_reads_and_capability_reuse(real_clien
     assert client.post(f"/api/v1/claims/{cid}/attention",headers=other_actor,json={"internalNote":"Intento fuera de alcance"}).status_code==404
     found=client.post("/api/v1/public/claims/search",json={"document":body["claimantDocument"]}).json()
     assert len(found)==2 and all(set(row)=={"caseCode","createdAt","publicStatus"} for row in found)
+
+
+@pytest.mark.parametrize("verified", [True, False])
+def test_inactive_agency_cannot_verify_or_reject_compensation(real_client,monkeypatch,tmp_path,verified):
+    client,headers,staff,manager,body,shipment=setup_claim(real_client,monkeypatch,tmp_path)
+    assert client.post("/api/v1/public/claims",json=body).status_code==201
+    cid=client.get("/api/v1/claims",headers=headers).json()[0]["claimId"]
+    assert client.post(f"/api/v1/claims/{cid}/attention",headers=staff,
+        json={"internalNote":"Atención sintética"}).status_code==200
+    proposed=client.post(f"/api/v1/claims/{cid}/resolutions",headers=staff,json={
+        "requestKey":str(uuid4()),"resolutionType":"MONETARY","description":"Compensación sintética",
+        "amount":"1.00","currency":"PEN","paymentMethod":"CASH","paymentReference":"SYNTHETIC-REVIEW",
+    })
+    assert proposed.status_code==201
+    rid=proposed.json()["resolutions"][0]["resolutionId"]
+    assert client.post(f"/api/v1/claims/{cid}/attachments?extension=png&resolutionId={rid}",
+        headers={**staff,"Content-Type":"image/png"},content=png()).status_code==201
+    aid=shipment["originAgencyId"]
+    assert client.post(f"/api/v1/agencies/{aid}/deactivate",headers=headers).status_code==200
+    # Inactive-agency configuration access is legitimate, operational verification is not.
+    assert client.get("/api/v1/auth/me",headers=manager).status_code==200
+    assert client.get(f"/api/v1/agencies/{aid}",headers=manager).status_code==200
+    target=f"/api/v1/claims/{cid}/resolutions/{rid}/verify"
+    result=client.post(target,headers=manager,json={"verified":verified})
+    assert result.status_code==403
+    case=client.get(f"/api/v1/claims/{cid}",headers=headers).json()
+    assert case["resolutions"][0]["verificationStatus"]=="PENDING"
+    assert not any(e["eventType"]=="COMPENSATION_VERIFIED" for e in case["events"])
+    assert client.post(f"/api/v1/agencies/{aid}/activate",headers=headers).status_code==200
+    result=client.post(target,headers=manager,json={"verified":verified})
+    assert result.status_code==200
+    assert result.json()["resolutions"][0]["verificationStatus"]==("VERIFIED" if verified else "REJECTED")
