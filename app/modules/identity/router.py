@@ -87,6 +87,13 @@ def _clear_refresh_cookie(response: Response) -> None:
     )
 
 
+def _clear_refresh_cookie_on_error(error: AuthError) -> None:
+    # FastAPI discards the injected Response when an exception handler builds a new one.
+    response = Response()
+    _clear_refresh_cookie(response)
+    error.headers = {**(error.headers or {}), "Set-Cookie": response.headers["set-cookie"]}
+
+
 def _require_allowed_origin(request: Request) -> None:
     settings = get_settings()
     origin = request.headers.get("origin")
@@ -163,12 +170,12 @@ async def refresh(
         user_id = await refresh_service.get_subject(token)
     except AuthError as exc:
         if exc.status_code == 401:
-            _clear_refresh_cookie(response)
+            _clear_refresh_cookie_on_error(exc)
         raise
     try:
         user = get_active_user(session, user_id)
-    except AuthError:
-        _clear_refresh_cookie(response)
+    except AuthError as error:
+        _clear_refresh_cookie_on_error(error)
         try:
             await refresh_service.revoke_user(user_id)
         except Exception as exc:
@@ -176,6 +183,7 @@ async def refresh(
                 AUTH_REFRESH_UNAVAILABLE,
                 "El servicio de autenticación no está disponible temporalmente.",
                 status_code=503,
+                headers=error.headers,
             ) from exc
         raise
     except Exception as exc:
@@ -188,7 +196,7 @@ async def refresh(
         rotated = await refresh_service.rotate(token)
     except AuthError as exc:
         if exc.status_code == 401:
-            _clear_refresh_cookie(response)
+            _clear_refresh_cookie_on_error(exc)
         raise
     access_token = create_access_token(str(user.user_id))
     _set_refresh_cookie(response, rotated.token)

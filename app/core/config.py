@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     refresh_cookie_secure: bool = True
     refresh_cookie_same_site: Literal["lax", "strict", "none"] = "lax"
     refresh_cookie_domain: str | None = None
-    cors_origins: str = "http://localhost:5173"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     database_url: str | None = None
 
     model_config = SettingsConfigDict(

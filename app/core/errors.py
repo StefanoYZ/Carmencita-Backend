@@ -33,6 +33,7 @@ class AuthError(Exception):
     message: str
     details: Any = None
     status_code: int = 400
+    headers: dict[str, str] | None = None
 
 
 def get_request_id(request: Request) -> str:
@@ -52,11 +53,12 @@ def error_response(
     code: str,
     message: str,
     details: Any = None,
+    headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     request_id = get_request_id(request)
     return JSONResponse(
         status_code=status_code,
-        headers={"X-Request-ID": request_id},
+        headers={**(headers or {}), "X-Request-ID": request_id},
         content={
             "error": {
                 "code": code,
@@ -84,6 +86,7 @@ def register_error_handlers(application: FastAPI) -> None:
             code=exc.code,
             message=exc.message,
             details=exc.details,
+            headers=exc.headers,
         )
 
     @application.exception_handler(StarletteHTTPException)
