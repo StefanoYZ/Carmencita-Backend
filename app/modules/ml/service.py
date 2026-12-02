@@ -10,6 +10,7 @@ from app.modules.loading import physics
 from app.modules.loading.models import LoadOrder, Placement
 from app.modules.loading import service as loading
 from app.modules.ml import learning
+from app.modules.ml.benchmark_schema import normalized_groups
 from app.modules.ml.models import ActiveModel, Dataset, Evaluation, ModelVersion
 
 
@@ -21,7 +22,27 @@ def dataset_response(dataset):
     train, validation, testing = learning.split_groups(dataset.content["groups"])
     return dict(datasetVersion=dataset.dataset_version,groupCount=len(dataset.content["groups"]),
                 trainingGroups=len(train),validationGroups=len(validation),testingGroups=len(testing),
-                representativeReviewed=dataset.representative_reviewed)
+                representativeReviewed=dataset.representative_reviewed,
+                source=dataset.content.get("source", "HUMAN_CONFIRMED_ORDERS"))
+
+
+def register_benchmark(session, payload):
+    try:
+        groups = normalized_groups(payload)
+    except (ValueError, KeyError) as error:
+        missing(str(error))
+    content = dict(schemaVersion=2, source=payload.source, protocol=payload.protocol, groups=groups)
+    version = "ds1-" + learning.digest(content)
+    existing = session.get(Dataset, version)
+    if existing is None:
+        session.add(Dataset(dataset_version=version, content=content, representative_reviewed=False))
+        try:
+            session.commit()
+        except IntegrityError:
+            session.rollback()
+            if session.get(Dataset, version) is None:
+                raise
+    return dataset_response(session.get(Dataset, version))
 
 
 @measured("ML_PREPARE")
@@ -91,7 +112,7 @@ def _train_new_model(session, dataset):
         parameters = learning.train(dataset.content["groups"])
     except ValueError as error:
         missing(str(error))
-    model_version = "nn1-" + learning.digest({"dataset":version,"parameters":parameters})
+    model_version = "ml2-" + learning.digest({"dataset":version,"parameters":parameters})
     model = session.get(ModelVersion, model_version)
     if model is None:
         model = ModelVersion(model_version=model_version,dataset_version=version,parameters=parameters)
@@ -112,12 +133,15 @@ def evaluate(session, version):
         missing("No se encontró la versión entrenada.")
     dataset = session.scalar(select(Dataset).where(Dataset.dataset_version == model.dataset_version).with_for_update())
     try:
-        count, metrics, result = learning.evaluate(model.parameters,dataset.content["groups"],representative_reviewed=dataset.representative_reviewed)
+        reviewed = dataset.representative_reviewed and dataset.content.get("source") != "SYNTHETIC"
+        count, metrics, result = learning.evaluate(model.parameters,dataset.content["groups"],representative_reviewed=reviewed)
     except ValueError as error:
         missing(str(error))
+    if count == 0:
+        missing("La evaluación no alcanzó a procesar ninguna orden de prueba.")
     evaluation = Evaluation(model_version=version,dataset_version=dataset.dataset_version,evaluated_at=datetime.now(UTC),
         evaluated_group_count=count,metrics=metrics,result=result,
-        notes="Evaluación automática en grupos de prueba separados; no acredita representatividad sin revisión humana.")
+        notes="Prueba independiente y comparaciones pareadas; no acredita superioridad frente a toda la aplicación legacy ni representatividad sin revisión humana.")
     session.add(evaluation)
     session.commit()
     return evaluation

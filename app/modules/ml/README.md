@@ -9,17 +9,21 @@ representativos**. No se habilitan recomendaciones sin evaluación y activación
    Los paquetes se reindexan por grupo; la clave de grupo es HMAC de la orden.
 2. Snapshot JSON versionado por SHA-256. División 70/15/15 por órdenes, nunca
    separando paquetes de una misma orden. No se modifica el contenido después.
-3. Entrenamiento supervisado nearest-neighbor de orientaciones/posiciones humanas
-   normalizadas, hasta 10 000 ejemplos por muestreo determinista. No pickle ni
-   ejecución de archivos de modelo. Se usa la validación física como restricción,
-   no se presenta una heurística sin etiquetas como modelo entrenado.
+3. Entrenamiento **CART multisalida** de coordenadas normalizadas y preferencias
+   de orientación. Aprende divisiones/umbrales y valores de hoja por reducción de
+   error cuadrático; elige profundidad 2/4/6 con las órdenes de validación. No es
+   una heurística rebautizada ni una red neuronal. Hasta 10 000 ejemplos por
+   muestreo determinista; parámetros JSON sin pickle ni librerías nativas nuevas.
 4. Evaluación sobre la partición de prueba independiente. Registra cantidades,
    utilización, mejora relativa, fit_ratio, violaciones y duración; conserva
    versión del modelo y dataset. Validación se reserva para análisis/tuning;
-   no se tunean parámetros usando la partición de prueba.
+   no se tunean parámetros usando la partición de prueba. Además compara de forma
+   pareada con vecinos anteriores y búsqueda sin aprendizaje, conservando regresiones.
 5. ACCEPTED exige >=30 órdenes de prueba, revisión humana explícita de
    representatividad, cero violaciones, >=95 % de paquetes respecto del manual
-   y >=15 % de mejora de utilización. Sin esos datos es INCONCLUSIVE o REJECTED.
+    y >=15 % de mejora de utilización, sin regresiones por orden frente a las dos
+    referencias locales y dentro del plazo de simulación. Sin evidencia suficiente
+    es INCONCLUSIVE o REJECTED. Una aceptación no autoriza borrar el legacy.
 6. Activación administrativa explícita de una evaluación aceptada; permite volver
    a otra versión aceptada. La recomendación carga esa versión, revalida cada
    posición y no permite editar en modo RECOMMENDATION. Acomodo incompleto no
@@ -43,3 +47,21 @@ representativos**. No se habilitan recomendaciones sin evaluación y activación
   etiquetas produce otra versión y requiere nueva evaluación.
 - La evaluación completa tiene un presupuesto acotado; si no procesa todo el
   holdout no acepta. El requisito de cinco segundos aplica a cada simulación.
+
+## Modelo v2 y protocolo manual independiente
+
+- Nuevos entrenamientos generan `ml2-<SHA256>` / `supervised-cart-packing-v2`.
+- El predictor usa solo el modelo seleccionado explícitamente; no tiene fallback
+  silencioso al modelo anterior. Las versiones `nn1` se conservan para comparación
+  e historial hasta demostrar la condición de reemplazo solicitada por el usuario.
+- `POST /ml/benchmarks`, protegido por `ML_MANAGE`, registra snapshots estrictos
+  anonimizados: paquetes ofrecidos, etiquetas `positions` y resultado manual
+  independiente `manualPositions`. La importación no modifica envíos/órdenes.
+- Los paquetes se reindexan 1..N por orden; claves de orden solo hashes. Campos
+  personales, texto libre y IDs operativos quedan fuera del esquema.
+- Fuente `SYNTHETIC` nunca puede certificarse como representativa ni habilitar
+  recomendaciones, aunque cumpla una fórmula numérica.
+- La interfaz permite registrar esos archivos y ver las comparaciones. Las
+  reglas físicas se mantienen siempre, no son un motor antiguo a eliminar.
+
+Ver [protocolo, formato y comparación con legacy](../../../docs/ml-supervised.md).

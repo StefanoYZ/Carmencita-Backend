@@ -110,6 +110,7 @@ def test_every_openapi_operation_has_a_valid_spanish_summary() -> None:
         ("post", "/api/v1/load-orders/{order_id}/recommend"): "Generar recomendación aceptada validada",
         ("get", "/api/v1/ml/status"): "Consultar versiones y evaluaciones",
         ("post", "/api/v1/ml/datasets"): "Preparar datos humanos válidos",
+        ("post", "/api/v1/ml/benchmarks"): "Registrar comparación manual anonimizada",
         ("post", "/api/v1/ml/datasets/{version}/review"): "Documentar representatividad del conjunto",
         ("post", "/api/v1/ml/datasets/{version}/train"): "Entrenar versión supervisada identificable",
         ("post", "/api/v1/ml/models/{version}/evaluate"): "Evaluar contra referencia manual",

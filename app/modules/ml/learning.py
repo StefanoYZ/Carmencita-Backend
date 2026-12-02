@@ -1,4 +1,4 @@
-"""Nearest-neighbor labels + bounded physical search, serialized only as JSON."""
+"""Versioned supervised packing with physical safety; previous model for comparison."""
 from decimal import Decimal as D
 import hashlib
 import json
@@ -7,7 +7,8 @@ from time import perf_counter
 from types import SimpleNamespace as NS
 from app.modules.loading import physics
 
-ALGORITHM = "nearest-label-physical-search-v1"
+ALGORITHM = "supervised-cart-packing-v2"
+NEIGHBOR_ALGORITHM = "nearest-label-physical-search-v1"
 
 
 def digest(value):
@@ -15,6 +16,8 @@ def digest(value):
 
 
 def split_groups(groups):
+    if len({g["groupKey"] for g in groups}) != len(groups):
+        raise ValueError("Una orden no puede aparecer dos veces en las particiones.")
     ordered = sorted(groups, key=lambda g: hashlib.sha256(g["groupKey"].encode()).hexdigest())
     train_end, validation_end = int(len(ordered) * .70), int(len(ordered) * .85)
     return ordered[:train_end], ordered[train_end:validation_end], ordered[validation_end:]
@@ -26,7 +29,7 @@ def feature(truck, cargo):
             {"BAJA": 0, "MEDIA": .5, "ALTA": 1}[cargo["fragility"]]]
 
 
-def train(groups):
+def train_neighbors(groups):
     training, _, _ = split_groups(groups)
     examples = []
     for group in training:
@@ -42,8 +45,13 @@ def train(groups):
     if len(examples) > 10000:
         stride = len(examples) / 10000
         examples = [examples[int(i * stride)] for i in range(10000)]
-    return {"algorithm": ALGORITHM, "examples": examples,
-            "trainingGroupHashes": [g["groupKey"] for g in training]}
+    return {"algorithm": NEIGHBOR_ALGORITHM, "examples": examples,
+             "trainingGroupHashes": [g["groupKey"] for g in training]}
+
+
+def train(groups):
+    from app.modules.ml.supervised import train as fit
+    return fit(groups)
 
 
 def namespace(data):
@@ -51,6 +59,15 @@ def namespace(data):
 
 
 def predict(parameters, truck_data, cargo_data, *, seconds=4.0, reuse_neighbors=True):
+    if parameters.get("algorithm") == ALGORITHM:
+        from app.modules.ml.supervised import predict as infer
+        return infer(parameters, truck_data, cargo_data, seconds=seconds)
+    if parameters.get("algorithm") != NEIGHBOR_ALGORITHM:
+        raise ValueError("Versión de modelo no compatible; no se usa un motor alternativo.")
+    return _predict_neighbors(parameters, truck_data, cargo_data, seconds=seconds, reuse_neighbors=reuse_neighbors)
+
+
+def _predict_neighbors(parameters, truck_data, cargo_data, *, seconds=4.0, reuse_neighbors=True):
     start = perf_counter()
     truck = namespace(truck_data)
     boxes, output = [], []
@@ -96,6 +113,11 @@ def predict(parameters, truck_data, cargo_data, *, seconds=4.0, reuse_neighbors=
 
 
 def evaluate(parameters, groups, *, representative_reviewed):
+    if parameters.get("algorithm") == ALGORITHM:
+        from app.modules.ml.evaluation import evaluate as compare
+        return compare(parameters, groups, representative_reviewed=representative_reviewed)
+    if parameters.get("algorithm") != NEIGHBOR_ALGORITHM:
+        raise ValueError("Versión de modelo no compatible.")
     _, _, testing = split_groups(groups)
     if not testing:
         raise ValueError("No existen órdenes independientes en la partición de prueba.")
