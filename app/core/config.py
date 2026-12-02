@@ -21,6 +21,15 @@ class Settings(BaseSettings):
     public_quote_window_seconds: int = Field(default=60, ge=1)
     public_preregistration_limit: int = Field(default=10, ge=1)
     public_preregistration_window_seconds: int = Field(default=900, ge=1)
+    public_payment_limit: int = Field(default=10, ge=1)
+    public_payment_window_seconds: int = Field(default=900, ge=1)
+    mercadopago_access_token: SecretStr | None = None
+    mercadopago_webhook_secret: SecretStr | None = None
+    mercadopago_sandbox_enabled: bool = False
+    mercadopago_test_account_id: int | None = Field(default=None, ge=1)
+    mercadopago_public_key: str | None = None
+    mercadopago_notification_url: HttpUrl | None = None
+    payment_webhook_tolerance_seconds: int = Field(default=300, ge=30, le=3600)
     access_token_ttl_seconds: int = 600
     refresh_token_ttl_seconds: int = 604800
     refresh_cookie_name: str = "refresh_token"
@@ -37,6 +46,13 @@ class Settings(BaseSettings):
     def require_https_provider(cls, value):
         if value is not None and (value.scheme != "https" or value.username or value.password):
             raise ValueError("RENIEC_API_URL debe utilizar HTTPS sin credenciales en la URL.")
+        return value
+
+    @field_validator("mercadopago_notification_url")
+    @classmethod
+    def require_https_notification(cls, value):
+        if value is not None and (value.scheme != "https" or value.username or value.password):
+            raise ValueError("La URL de notificación debe utilizar HTTPS sin credenciales.")
         return value
 
     model_config = SettingsConfigDict(

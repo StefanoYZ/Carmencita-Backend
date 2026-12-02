@@ -1,8 +1,8 @@
 # Carmencita — Backend nuevo
 
-Migración incremental de CarmencitaExpress. La base de `dev` ya contiene Identity/Auth;
-se revisa y amplía, no se vuelve a implementar desde cero. Los módulos operativos
-del legacy no están todavía migrados.
+Migración incremental de CarmencitaExpress. Se reutiliza y amplía la base válida de
+`dev`, con SQL versionado explícito y pruebas aisladas/nativas por incremento.
+No equivale todavía a una migración completa ni a una versión desplegable.
 
 ## Desarrollo local
 
@@ -89,8 +89,25 @@ autorización para que un access token antiguo no reviva al reactivar una cuenta
 ## Límites actuales
 
 - No desplegar esta versión ni ejecutar scripts contra cloud.
-- Agencias, creación contextual de `DRIVER` sin credenciales y flujos comerciales siguen pendientes de completar
-  o verificar; Identity no se presenta como módulo terminado.
+- Identity, agencias, clientes/destinos, cotización y la base de envíos están verificados localmente.
+- Pagos incorpora registro en agencia, admisión con cobro y un adaptador online
+  deshabilitado por defecto. Sus pruebas externas usan dobles; no hubo cobros reales.
+- Comprobantes, tracking/entrega, carga/ML, reportes, recojos, asistente y reclamos
+  todavía requieren sus incrementos y verificación.
 - La futura importación legacy necesita mapeo y validación separados. No restaurar
   su esquema sobre la base nueva.
 - Ver `AGENTS.md` para el contexto de Obsidian y las reglas de Git Flow.
+
+## Guías de módulos y administración
+
+- [Agencias](app/modules/agencies/README.md).
+- [Clientes y destinos](app/modules/clients/README.md).
+- [Cotización y tarifas](app/modules/quotes/README.md).
+- [Envíos](app/modules/shipments/README.md).
+- [Pagos](app/modules/payments/README.md).
+
+Después de actualizar código y aplicar SQL, ejecutar explícitamente
+`python -m scripts.sync_authorization_catalog`, reiniciar la API y comprobar
+OpenAPI. Los permisos operativos se asignan desde la interfaz administrativa;
+sincronizar no sobrescribe asignaciones no-ADMIN. Recargar la sesión del navegador
+para actualizar su menú. No depender del reloader como prueba de versión en Windows.

@@ -7,6 +7,7 @@ from app.modules.clients.router import router as clients_router
 from app.modules.destinations.router import router as destinations_router
 from app.modules.quotes.router import router as quotes_router
 from app.modules.shipments.router import router as shipments_router
+from app.modules.payments.router import router as payments_router
 
 
 api_router = APIRouter()
@@ -16,6 +17,7 @@ api_router.include_router(clients_router)
 api_router.include_router(destinations_router)
 api_router.include_router(quotes_router)
 api_router.include_router(shipments_router)
+api_router.include_router(payments_router)
 api_router.include_router(users_router)
 api_router.include_router(roles_router)
 api_router.include_router(permissions_router)
