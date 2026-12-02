@@ -68,6 +68,11 @@ def test_every_openapi_operation_has_a_valid_spanish_summary() -> None:
         ("patch", "/api/v1/clients/{client_id}"): "Actualizar contacto del cliente",
         ("post", "/api/v1/clients/identity-lookup"): "Consultar identidad en RENIEC",
         ("get", "/api/v1/destinations"): "Listar agencias operativas",
+        ("get", "/api/v1/tariffs"): "Consultar tarifas vigentes",
+        ("post", "/api/v1/tariffs"): "Versionar tarifa de ruta",
+        ("post", "/api/v1/quotes"): "Calcular cotización de envío",
+        ("get", "/api/v1/public/destinations"): "Consultar rutas públicas disponibles",
+        ("post", "/api/v1/public/quotes"): "Cotizar envío sin cuenta",
     }
     actual_summaries = {
         (method.lower(), path): operation.get("summary")

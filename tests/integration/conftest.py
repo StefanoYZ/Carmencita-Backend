@@ -64,7 +64,7 @@ def local_identity():
             get_settings.cache_clear()
             # DB 14 belongs exclusively to this isolated test setup. Delete only our key prefixes.
             with Redis(host="127.0.0.1", port=REDIS_PORT, password=credentials["redis_password"], db=14) as redis:
-                for pattern in ("auth:*", "limits:login:*"):
+                for pattern in ("auth:*", "limits:login:*", "limits:public:*"):
                     for key in redis.scan_iter(match=pattern):
                         redis.delete(key)
             with psycopg.connect(**connection_options) as connection:
