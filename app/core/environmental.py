@@ -29,6 +29,7 @@ def calculate(inventory: Inventory) -> dict:
     complete = inventory.boundary_complete and inventory.functional_units_verified and inventory.embodied_gco2 is not None
     return {
         "status": "CALCULATED_FROM_SUPPLIED_INPUTS_NOT_CERTIFICATION",
+        "validatedInventory": inventory.model_dump(mode="json", by_alias=True),
         "functionalUnit": inventory.functional_unit, "functionalUnits": inventory.functional_units,
         "energyKwh": str(energy), "operationalGco2": str(operational),
         "operationalGco2PerUnit": str(operational / inventory.functional_units),

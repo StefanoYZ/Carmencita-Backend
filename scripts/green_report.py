@@ -11,7 +11,7 @@ from app.core.recovery import local_url, record_report
 from app.modules.operations.models import ResourceMeasurement as Metric
 
 
-def main():
+def _main():
     parser = ArgumentParser(description="Private resource summaries or explicit environmental inventory arithmetic.")
     parser.add_argument("mode", choices=["resources", "inventory"])
     parser.add_argument("--input", type=Path)
@@ -42,6 +42,14 @@ def main():
     path = record_report(report)
     print(json.dumps(report))
     print(f"Private report: {path}")
+
+
+def main():
+    try:
+        _main()
+    except Exception:
+        # Validation/database errors can contain the rejected private input.
+        raise SystemExit("No se pudo generar el reporte; revisa la entrada y configuración privadas.") from None
 
 
 if __name__ == "__main__":

@@ -90,3 +90,13 @@ def test_sdk_adapter_uses_explicit_location_and_disables_files_and_api(monkeypat
     metrics.carbon_tracker(settings)
     assert captured["save_to_file"] is False and captured["save_to_api"] is False
     assert captured["country_iso_code"] == "USA" and captured["tracking_mode"] == "process"
+
+
+def test_failed_tracker_start_gets_best_effort_cleanup(samples,monkeypatch):
+    monkeypatch.setattr(get_settings(), "codecarbon_enabled", True)
+    stopped = []
+    def failed_start(): raise RuntimeError("Synthetic tracker startup failure")
+    tracker = SimpleNamespace(start=failed_start,stop=lambda: stopped.append(True))
+    monkeypatch.setattr(metrics, "carbon_tracker", lambda _: tracker)
+    with metrics.operation_window("ML_TRAIN"): pass
+    assert stopped == [True] and samples[0]["energy_status"] == "UNAVAILABLE"
