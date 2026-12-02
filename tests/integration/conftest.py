@@ -27,7 +27,7 @@ def isolated_security_configuration():
     yield
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def local_identity():
     if os.environ.get("CARMENCITA_LOCAL_INTEGRATION") != "1":
         pytest.skip("Isolated local services were not explicitly enabled.")

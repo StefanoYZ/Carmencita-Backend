@@ -98,7 +98,7 @@ class UserCreate(ApiSchema):
 
 class UserUpdate(ApiSchema):
     phone: Phone | None = None
-    password: Password | None = None
+    password: Annotated[str, Field(min_length=8, max_length=128)] | None = None
     full_name: FullName | None = None
     is_active: bool | None = None
 
@@ -126,7 +126,8 @@ class UserUpdate(ApiSchema):
 class UserResponse(ApiResponseSchema):
     user_id: int
     agency_id: int | None
-    username: str
+    username: str | None
+    can_authenticate: bool
     full_name: str
     phone: str
     is_active: bool
@@ -155,6 +156,7 @@ class PermissionResponse(ApiResponseSchema):
     permission_name: str
     description: str
     is_active: bool
+    assignable_roles: list[str] = Field(default_factory=list)
 
 
 class ErrorDetail(ApiResponseSchema):

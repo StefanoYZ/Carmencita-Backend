@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import get_settings
 from app.core.database import Base
-from app.modules.identity.authorization import PERMISSION_ASSIGNABLE_ROLES, PERMISSION_CATALOG, ROLE_CATALOG
+from app.modules.identity.authorization import AGENCY_ADMIN_DEFAULT_PERMISSIONS, PERMISSION_ASSIGNABLE_ROLES, PERMISSION_CATALOG, ROLE_CATALOG
 from app.modules.identity.models import Permission, Role
 from scripts.provision_admin import _validate_mode, validate_identity
 from scripts.sync_authorization_catalog import sync_authorization_catalog
@@ -57,10 +57,8 @@ def test_provisioning_catalog_includes_the_agency_administrator() -> None:
 def test_authorization_catalog_has_only_known_role_permissions() -> None:
     assert set(PERMISSION_ASSIGNABLE_ROLES) == set(PERMISSION_CATALOG)
     assert all(role_names <= set(ROLE_CATALOG) for role_names in PERMISSION_ASSIGNABLE_ROLES.values())
-    assert all(
-        role_names == frozenset({"ADMIN"})
-        for role_names in PERMISSION_ASSIGNABLE_ROLES.values()
-    )
+    assert all("ADMIN" in roles for roles in PERMISSION_ASSIGNABLE_ROLES.values())
+    assert {name for name, roles in PERMISSION_ASSIGNABLE_ROLES.items() if "AGENCY_ADMIN" in roles} == AGENCY_ADMIN_DEFAULT_PERMISSIONS
 
 
 def test_catalog_sync_preserves_database_managed_role_permission_assignments() -> None:

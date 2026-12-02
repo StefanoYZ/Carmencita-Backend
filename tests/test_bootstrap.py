@@ -53,6 +53,16 @@ def test_every_openapi_operation_has_a_valid_spanish_summary() -> None:
         ("get", "/api/v1/permissions"): "Listar permisos disponibles",
         ("get", "/api/v1/permissions/{permission_id}"): "Consultar permiso disponible",
         ("get", "/health"): "Verificar estado del servicio",
+        ("get", "/api/v1/agencies"): "Listar agencias autorizadas",
+        ("post", "/api/v1/agencies"): "Registrar agencia inactiva",
+        ("get", "/api/v1/agencies/{agency_id}"): "Consultar agencia autorizada",
+        ("patch", "/api/v1/agencies/{agency_id}"): "Actualizar datos de agencia",
+        ("post", "/api/v1/agencies/{agency_id}/agency-admin"): "Asignar administrador de agencia",
+        ("put", "/api/v1/agencies/{agency_id}/agency-admin"): "Reemplazar administrador de agencia",
+        ("post", "/api/v1/agencies/{agency_id}/activate"): "Activar agencia configurada",
+        ("post", "/api/v1/agencies/{agency_id}/deactivate"): "Desactivar agencia operativa",
+        ("get", "/api/v1/agencies/{agency_id}/users"): "Listar usuarios de agencia",
+        ("post", "/api/v1/agencies/{agency_id}/users"): "Crear identidad de agencia",
     }
     actual_summaries = {
         (method.lower(), path): operation.get("summary")

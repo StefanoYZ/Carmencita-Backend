@@ -58,7 +58,7 @@ def create_user_endpoint(
     _current_user=Depends(require_permission("USERS_CREATE")),
     _role_assignment=Depends(require_permission("USERS_ASSIGN_ROLE")),
 ) -> UserResponse:
-    return management.create_user(session, payload)
+    return management.create_user(session, payload, _current_user)
 
 
 @users_router.get(
@@ -71,7 +71,7 @@ def list_users_endpoint(
     session: DbSession,
     _current_user=Depends(require_permission("USERS_READ")),
 ) -> list[UserResponse]:
-    return management.list_users(session)
+    return management.list_users(session, _current_user)
 
 
 @users_router.get(
@@ -85,7 +85,7 @@ def get_user_endpoint(
     session: DbSession,
     _current_user=Depends(require_permission("USERS_READ")),
 ) -> UserResponse:
-    return management.get_user(session, user_id)
+    return management.get_user(session, user_id, _current_user)
 
 
 @users_router.patch(
@@ -103,7 +103,8 @@ async def update_user_endpoint(
 ) -> UserResponse:
     target = get_user_with_access(session, user_id)
     if target is None:
-        return management.get_user(session, user_id)
+        return management.get_user(session, user_id, _current_user)
+    management.assert_user_scope(_current_user, target, writing=True)
     if payload.is_active is False and target.role and target.role.role_name == "ADMIN":
         raise AuthError(
             AUTH_FORBIDDEN,
@@ -121,7 +122,7 @@ async def update_user_endpoint(
                 "El servicio de autenticación no está disponible; la cuenta no se modificó.",
                 status_code=503,
             ) from exc
-    return management.update_user(session, user_id, payload)
+    return management.update_user(session, user_id, payload, _current_user)
 
 
 @users_router.post(
@@ -130,13 +131,14 @@ async def update_user_endpoint(
     response_model=UserResponse,
     responses=MANAGEMENT_ERROR_RESPONSES,
 )
-def assign_role_endpoint(
+async def assign_role_endpoint(
     user_id: int,
     role_id: int,
     session: DbSession,
+    refresh_service: RefreshService,
     _current_user=Depends(require_permission("USERS_ASSIGN_ROLE")),
 ) -> UserResponse:
-    return management.assign_role(session, user_id, role_id)
+    return await management.assign_role(session, user_id, role_id, _current_user, refresh_service)
 
 
 @roles_router.get(

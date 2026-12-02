@@ -16,6 +16,21 @@ from app.modules.identity.models import InternalUser
 from app.modules.identity.repository import find_user_by_login, get_user_with_access
 from app.modules.identity.schemas import AuthUserResponse
 from app.modules.identity.token_service import IssuedRefreshToken, RefreshTokenService
+from app.modules.agencies.models import Agency, AgencyAdminAssignment
+
+
+def validate_agency_access(session: Session, user: InternalUser) -> None:
+    if user.role.role_name == "ADMIN":
+        return
+    agency = session.get(Agency, user.agency_id) if user.agency_id is not None else None
+    allowed = agency is not None
+    if user.role.role_name == "AGENCY_ADMIN":
+        assignment = session.get(AgencyAdminAssignment, user.agency_id) if agency else None
+        allowed = allowed and assignment is not None and assignment.user_id == user.user_id
+    else:
+        allowed = allowed and agency.status == "ACTIVA"
+    if not allowed:
+        raise AuthError(AUTH_INVALID_CREDENTIALS, "La cuenta no tiene acceso operativo vigente.", status_code=401)
 
 
 async def authenticate(
@@ -49,23 +64,29 @@ async def authenticate(
         )
 
     user.last_login_at = datetime.now(UTC)
+    validate_agency_access(session, user)
     user.updated_at = user.last_login_at
     session.commit()
     return user
 
 
-def user_response(user: InternalUser) -> AuthUserResponse:
+def access_profile(user: InternalUser) -> tuple[list[str], list[str]]:
     role = user.role
     permissions = (
         sorted(
             permission.permission_name
             for permission in role.permissions
-            if role.is_active and permission.is_active
+            if role.is_active and role.can_authenticate and permission.is_active
         )
         if role
         else []
     )
     roles = [role.role_name] if role and role.is_active else []
+    return roles, permissions
+
+
+def user_response(user: InternalUser) -> AuthUserResponse:
+    roles, permissions = access_profile(user)
     return AuthUserResponse(
         user_id=user.user_id,
         agency_id=user.agency_id,
@@ -93,6 +114,7 @@ def get_active_user(session: Session, user_id: str | int) -> InternalUser:
             "El token de autenticación no es válido.",
             status_code=401,
         )
+    validate_agency_access(session, user)
     return user
 
 
