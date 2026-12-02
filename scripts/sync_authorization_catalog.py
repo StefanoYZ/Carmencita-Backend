@@ -29,6 +29,7 @@ def sync_authorization_catalog(session: Session) -> dict[str, Role]:
             role.is_active = True
             role.updated_at = now
         roles[role_name] = role
+        role.can_authenticate = role_name != "DRIVER"
 
     permissions: dict[str, Permission] = {}
     for permission_name, description in PERMISSION_CATALOG.items():

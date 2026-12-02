@@ -36,7 +36,8 @@ AgencyId = Annotated[int, Field(ge=1, le=32767)]
 
 class LoginRequest(ApiSchema):
     username: Username
-    password: Annotated[str, Field(min_length=1, max_length=30)]
+    # Provisioned administrators support longer secrets than operational accounts.
+    password: Annotated[str, Field(min_length=1, max_length=128)]
 
 
 class AuthUserResponse(ApiResponseSchema):
