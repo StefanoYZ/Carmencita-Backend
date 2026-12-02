@@ -13,6 +13,7 @@ def test_partial_inventory_is_not_a_complete_sci_or_a_measurement():
     assert report["operationalGco2PerUnit"] == "60"
     assert report["sciGco2PerUnit"] is None
     assert report["hasModeledEnergy"] and report["offsetsAndAvoidedEmissionsIncluded"] is False
+    assert report["validatedInventory"]["components"][0]["energyKwh"] == "2"
 
 
 def test_complete_calculation_requires_explicit_embodied_boundary_and_units():
@@ -32,3 +33,15 @@ def test_duplicate_components_do_not_double_count_energy():
     body["components"] *= 2
     with pytest.raises(ValueError):
         calculate(Inventory.model_validate(body))
+
+
+def test_inventory_cli_redacts_invalid_private_input(monkeypatch,tmp_path,capsys):
+    from scripts.green_report import main
+    path = tmp_path / "invalid.json"
+    path.write_text('{"privateName":"SYNTHETIC-SENSITIVE-TEXT"}')
+    monkeypatch.setattr("sys.argv", ["green_report","inventory","--input",str(path)])
+    with pytest.raises(SystemExit) as error:
+        main()
+    assert "SYNTHETIC-SENSITIVE-TEXT" not in str(error.value)
+    captured = capsys.readouterr()
+    assert "SYNTHETIC-SENSITIVE-TEXT" not in captured.out + captured.err

@@ -61,6 +61,11 @@ def operation_window(operation):
                     tracker = carbon_tracker(settings)
                     tracker.start()
                 except Exception:
+                    if tracker is not None:
+                        try:
+                            tracker.stop()
+                        except Exception:
+                            pass
                     tracker = None
         try:
             yield
