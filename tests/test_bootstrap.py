@@ -97,6 +97,14 @@ def test_every_openapi_operation_has_a_valid_spanish_summary() -> None:
         ("post", "/api/v1/shipments/{shipment_id}/delivery"): "Validar entrega en destino",
         ("get", "/api/v1/shipments/{shipment_id}/delivery"): "Consultar evidencia de entrega",
         ("get", "/api/v1/shipments/{shipment_id}/label"): "Generar etiqueta QR autorizada",
+        ("get", "/api/v1/trucks"): "Consultar vehículos de carga",
+        ("post", "/api/v1/trucks"): "Registrar vehículo de carga",
+        ("get", "/api/v1/load-orders"): "Consultar órdenes de carga",
+        ("post", "/api/v1/load-orders"): "Crear orden de carga",
+        ("get", "/api/v1/load-orders/{order_id}"): "Consultar detalle de carga",
+        ("post", "/api/v1/load-orders/{order_id}/shipments"): "Asociar paquete apto autorizado",
+        ("put", "/api/v1/load-orders/{order_id}/training-placements"): "Validar correcciones de entrenamiento",
+        ("post", "/api/v1/load-orders/{order_id}/actions/{action}"): "Actualizar ciclo de carga",
     }
     actual_summaries = {
         (method.lower(), path): operation.get("summary")
