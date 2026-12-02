@@ -76,7 +76,8 @@ def create(session, actor, payload):
             conflict("La clave de solicitud ya se utilizó con otra orden.")
         return response(session, old)
     if payload.flow_mode == "RECOMMENDATION":
-        raise AuthError("MODEL_NOT_ACCEPTED", "No existe un modelo validado para recomendación operativa.", status_code=409)
+        from app.modules.ml.service import accepted_model
+        accepted_model(session)
     order = LoadOrder(**payload.model_dump(exclude={"request_key"}), request_key=str(payload.request_key),
                       request_fingerprint=digest, load_order_code="OC" + secrets.token_hex(8).upper(), status="PLANNED", current_revision=0)
     operational_resources(session, order)

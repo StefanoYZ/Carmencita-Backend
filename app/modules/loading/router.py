@@ -66,6 +66,13 @@ def train(order_id: OrderId, payload: TrainingInput, session: DbSession, actor: 
     return service.revise(session, actor, order_id, payload)
 
 
+@router.post("/load-orders/{order_id}/recommend",response_model=OrderResponse,summary="Generar recomendación aceptada validada")
+def recommend(order_id: OrderId, payload: RevisionInput, session: DbSession, actor: Manage):
+    from app.modules.ml.service import recommend as generate_recommendation
+    require_operational_agency(session,actor)
+    return generate_recommendation(session,actor,order_id,payload)
+
+
 @router.post("/load-orders/{order_id}/actions/{action}", response_model=OrderResponse, summary="Actualizar ciclo de carga")
 def transition(order_id: OrderId, action: Literal["confirm", "depart", "complete", "cancel"], payload: RevisionInput, session: DbSession, actor: Manage):
     require_operational_agency(session, actor)
