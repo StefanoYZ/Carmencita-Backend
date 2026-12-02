@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, JSON, Numeric, String, text
+from sqlalchemy import BigInteger, DateTime, ForeignKey, ForeignKeyConstraint, Integer, JSON, Numeric, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
@@ -30,6 +30,7 @@ class Receipt(Base):
 
 class ReceiptAttempt(Base):
     __tablename__ = "receipt_attempts"
+    __table_args__ = (UniqueConstraint("receipt_id", "request_key"),)
     request_key: Mapped[str] = mapped_column(String(36), primary_key=True)
     receipt_id: Mapped[int] = mapped_column(ForeignKey("receipts.receipt_id"), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="PENDING")
@@ -44,3 +45,21 @@ class ReceiptFile(Base):
     object_key: Mapped[str] = mapped_column(String(64), unique=True)
     content_type: Mapped[str] = mapped_column(String(80))
     sha256: Mapped[str] = mapped_column(String(64))
+
+
+class ReceiptFileVersion(Base):
+    __tablename__ = "receipt_file_versions"
+    __table_args__ = (
+        ForeignKeyConstraint(["receipt_id", "request_key"], ["receipt_attempts.receipt_id", "receipt_attempts.request_key"]),
+        UniqueConstraint("request_key", "kind"),
+    )
+    version_id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True)
+    receipt_id: Mapped[int] = mapped_column(ForeignKey("receipts.receipt_id"), nullable=False)
+    request_key: Mapped[str | None] = mapped_column(String(36))
+    kind: Mapped[str] = mapped_column(String(3), nullable=False)
+    object_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    result_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    provider_status_code: Mapped[str | None] = mapped_column(String(30))
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("CURRENT_TIMESTAMP"))

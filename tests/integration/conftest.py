@@ -28,7 +28,7 @@ def isolated_security_configuration():
 
 
 @pytest.fixture
-def local_identity():
+def local_identity(request, tmp_path):
     if os.environ.get("CARMENCITA_LOCAL_INTEGRATION") != "1":
         pytest.skip("Isolated local services were not explicitly enabled.")
     credentials = json.loads(
@@ -45,6 +45,17 @@ def local_identity():
             sql.Identifier(database), sql.Identifier(APP_USER),
         ))
     password = secrets.token_urlsafe(48)
+    schema_dir = ROOT / "sql"
+    schema_through = getattr(request, "param", None)
+    if schema_through is not None:
+        # Migration upgrade tests may explicitly start from an earlier version;
+        # they still use the same randomized, disposable database boundary.
+        assert isinstance(schema_through, int) and schema_through > 0
+        schema_dir = tmp_path / "schema-before-upgrade"
+        schema_dir.mkdir()
+        for source in (ROOT / "sql").glob("*.sql"):
+            if int(source.name.split("_", 1)[0]) <= schema_through:
+                (schema_dir / source.name).write_bytes(source.read_bytes())
     with pytest.MonkeyPatch.context() as configuration:
         configuration.setenv("ENVIRONMENT", "development")
         configuration.setenv("DATABASE_URL", f"postgresql+psycopg://{APP_USER}:{credentials['database_password']}@127.0.0.1:{PG_PORT}/{database}")
@@ -54,7 +65,7 @@ def local_identity():
         get_engine.cache_clear()
         get_session_factory.cache_clear()
         try:
-            apply_schema(ROOT / "sql")
+            apply_schema(schema_dir)
             provision_admin("testadmin", "000000001", "Administrador de integración", password)
             yield {"username": "testadmin", "password": password}
         finally:

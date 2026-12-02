@@ -24,6 +24,16 @@ Un pago tiene como máximo un comprobante. FACTURA exige RUC válido del pagador
 - XML/CDR/PDF proporcionados se conservan como objetos privados opacos con SHA-256.
   La API descarga bytes solo después de autorizar el pago y comprobar el hash;
   no publica rutas ni URLs permanentes.
+- SQL 015 añade versiones privadas e inmutables por intento/resultado. La descarga
+  vigente cambia atómicamente al conjunto de archivos del último resultado
+  verificado; un XML/PDF ausente no se sustituye por el de una observación anterior.
+  Los objetos anteriores permanecen referenciados en `receipt_file_versions`.
+  Si falla guardar un archivo, la transacción conserva el conjunto anterior y
+  elimina solo los objetos nuevos del intento fallido.
+- El backfill conserva los archivos preexistentes como `LEGACY_UNVERIFIED`, sin
+  inventar un intento o resultado de origen. No repara ni certifica documentos
+  emitidos antes de esta migración: requieren revisión autorizada si corresponde.
+  No hay endpoint público para el historial ni nuevas URLs de almacenamiento.
 - Desarrollo local usa archivos fuera de Git; producción rechaza este backend y
   requiere GCS privado con prevención de acceso público. No se crean buckets.
   Sus dependencias opcionales se instalan con `requirements-gcs.txt`, en un

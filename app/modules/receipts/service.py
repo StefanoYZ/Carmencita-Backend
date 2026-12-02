@@ -9,7 +9,7 @@ from app.modules.clients.models import Client
 from app.modules.clients.schemas import valid_ruc
 from app.modules.payments.models import Payment
 from app.modules.quotes.models import RouteTariff
-from app.modules.receipts.models import Receipt, ReceiptAttempt, ReceiptFile
+from app.modules.receipts.models import Receipt, ReceiptAttempt, ReceiptFile, ReceiptFileVersion
 from app.modules.receipts.schemas import ReceiptCreate, ReceiptResponse
 from app.modules.shipments.service import scoped_shipment
 
@@ -127,15 +127,27 @@ async def issue(session: Session, actor, payment_id: int, payload: ReceiptCreate
         return response(session, receipt)
     created_keys = []
     try:
+        # Current downloads are one verified response, never a mixture of old
+        # optional artifacts and a new CDR. Previous objects remain in history.
+        for previous in session.scalars(select(ReceiptFile).where(ReceiptFile.receipt_id == rid)):
+            if previous.kind not in result.files:
+                session.delete(previous)
         for kind, content in result.files.items():
             if kind not in {"pdf", "xml", "cdr"}:
                 continue
+            mime = {"pdf": "application/pdf", "xml": "application/xml", "cdr": "application/zip"}[kind]
+            object_key = store.put(content, mime)
+            created_keys.append(object_key)
+            digest = hashlib.sha256(content).hexdigest()
+            session.add(ReceiptFileVersion(
+                receipt_id=rid, request_key=key, kind=kind, object_key=object_key,
+                content_type=mime, sha256=digest, result_status=result.status, provider_status_code=result.code,
+            ))
             existing = session.get(ReceiptFile, (rid, kind))
             if existing is None:
-                mime = {"pdf": "application/pdf", "xml": "application/xml", "cdr": "application/zip"}[kind]
-                object_key = store.put(content, mime)
-                created_keys.append(object_key)
-                session.add(ReceiptFile(receipt_id=rid, kind=kind, object_key=object_key, content_type=mime, sha256=hashlib.sha256(content).hexdigest()))
+                session.add(ReceiptFile(receipt_id=rid, kind=kind, object_key=object_key, content_type=mime, sha256=digest))
+            else:
+                existing.object_key, existing.content_type, existing.sha256 = object_key, mime, digest
         receipt.receipt_status = result.status
         receipt.provider_status_code = result.code
         receipt.provider_reference = result.reference
