@@ -70,7 +70,6 @@ def prepare(session):
     return dataset_response(dataset)
 
 
-@measured("ML_TRAIN")
 def train(session, version):
     dataset = session.get(Dataset, version)
     if dataset is None:
@@ -80,6 +79,14 @@ def train(session, version):
     ).order_by(ModelVersion.model_version).limit(1))
     if existing is not None:
         return dict(modelVersion=existing.model_version,datasetVersion=version,algorithm=learning.ALGORITHM)
+    return _train_new_model(session, dataset)
+
+
+@measured("ML_TRAIN")
+def _train_new_model(session, dataset):
+    # A cache hit must not initialize an energy tracker or write a fake training
+    # profile. Only the actual training/persistence window is instrumented.
+    version = dataset.dataset_version
     try:
         parameters = learning.train(dataset.content["groups"])
     except ValueError as error:

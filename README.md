@@ -122,6 +122,7 @@ autorización para que un access token antiguo no reviva al reactivar una cuenta
 - [Reclamos y retención](app/modules/claims/README.md).
 - [Disponibilidad, recuperación y límites de SLA](docs/availability-recovery.md).
 - [Green Software, perfiles e inventario](docs/green-software.md).
+- [Benchmark Green local y reproducible](docs/green-local-benchmark.md).
 
 Liveness `/health` no abre DB/Redis. Readiness `/ready` verifica ambos con plazos
 acotados y responde 503 si no están disponibles. El respaldo/restauración nativo
