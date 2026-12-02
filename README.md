@@ -121,7 +121,7 @@ autorización para que un access token antiguo no reviva al reactivar una cuenta
 - [Asistente](app/modules/assistant/README.md).
 - [Reclamos y retención](app/modules/claims/README.md).
 
-SQL 001–014 se aplica solo mediante `scripts.apply_schema`. Las dependencias
+SQL 001–015 se aplica solo mediante `scripts.apply_schema`. Las dependencias
 opcionales de GCS están en `requirements-gcs.txt`; no desactivar protecciones de
 Windows si una biblioteca nativa no es compatible. Desarrollo puede usar archivos
 privados locales fuera de Git; producción rechaza ese backend.
