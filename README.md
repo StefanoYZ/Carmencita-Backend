@@ -121,16 +121,21 @@ autorización para que un access token antiguo no reviva al reactivar una cuenta
 - [Asistente](app/modules/assistant/README.md).
 - [Reclamos y retención](app/modules/claims/README.md).
 - [Disponibilidad, recuperación y límites de SLA](docs/availability-recovery.md).
+- [Green Software, perfiles e inventario](docs/green-software.md).
 
 Liveness `/health` no abre DB/Redis. Readiness `/ready` verifica ambos con plazos
 acotados y responde 503 si no están disponibles. El respaldo/restauración nativo
 incluye evidencias privadas e historial fiscal, es dry-run por defecto y se limita
 al entorno local aislado: no equivale a backup del legacy ni a un SLA productivo.
 
-SQL 001–015 se aplica solo mediante `scripts.apply_schema`. Las dependencias
+SQL 001–016 se aplica solo mediante `scripts.apply_schema`. Las dependencias
 opcionales de GCS están en `requirements-gcs.txt`; no desactivar protecciones de
 Windows si una biblioteca nativa no es compatible. Desarrollo puede usar archivos
 privados locales fuera de Git; producción rechaza ese backend.
+
+`requirements-green.txt` es opcional. Los perfiles de recursos se habilitan
+explícitamente y no identifican usuarios/envíos. Energía no medida o no disponible
+queda nula, nunca cero ficticio; estimaciones del proceso no incluyen el proveedor remoto.
 
 Después de actualizar código y aplicar SQL, ejecutar explícitamente
 `python -m scripts.sync_authorization_catalog`, reiniciar la API y comprobar
