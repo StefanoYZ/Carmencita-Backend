@@ -89,6 +89,9 @@ def test_every_openapi_operation_has_a_valid_spanish_summary() -> None:
         ("get", "/api/v1/public/payment-options"): "Consultar disponibilidad de checkout",
         ("post", "/api/v1/public/payment-context"): "Verificar solicitud de cobro",
         ("post", "/api/v1/public/payment-status"): "Consultar resultado online autorizado",
+        ("get", "/api/v1/payments/{payment_id}/receipt"): "Consultar comprobante del pago",
+        ("post", "/api/v1/payments/{payment_id}/receipt"): "Emitir comprobante del pago",
+        ("get", "/api/v1/receipts/{receipt_id}/files/{kind}"): "Descargar archivo autorizado",
     }
     actual_summaries = {
         (method.lower(), path): operation.get("summary")

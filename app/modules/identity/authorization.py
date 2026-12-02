@@ -35,6 +35,8 @@ PERMISSION_CATALOG = {
     "SHIPMENTS_CANCEL": "Anular pre-registros elegibles.",
     "PAYMENTS_READ": "Consultar intentos de pago autorizados.",
     "PAYMENTS_CREATE": "Registrar cobros y conciliar intentos online.",
+    "RECEIPTS_READ": "Consultar y descargar comprobantes autorizados.",
+    "RECEIPTS_ISSUE": "Emitir y reintentar comprobantes de pagos aprobados.",
 }
 
 PERMISSION_ASSIGNABLE_ROLES = {
@@ -56,4 +58,7 @@ for permission in ("SHIPMENTS_READ", "SHIPMENTS_CREATE", "SHIPMENTS_UPDATE", "SH
     PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "SECRETARY"})
 
 for permission in ("PAYMENTS_READ", "PAYMENTS_CREATE"):
+    PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "SECRETARY"})
+
+for permission in ("RECEIPTS_READ", "RECEIPTS_ISSUE"):
     PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "SECRETARY"})
