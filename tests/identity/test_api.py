@@ -14,6 +14,7 @@ from app.modules.identity.dependencies import get_refresh_token_service
 from app.core.security import hash_password
 from app.main import app
 from app.modules.identity import management
+from app.modules.identity.authorization import PERMISSION_CATALOG
 from app.modules.identity.models import InternalUser, Permission, Role
 from app.modules.identity.token_service import RefreshTokenService
 
@@ -83,8 +84,9 @@ def api_client() -> Iterator[tuple[TestClient, sessionmaker[Session], FakeRefres
     # Isolated test-only schema; deployments use the explicit versioned SQL runner.
     Base.metadata.create_all(engine)
     with engine.begin() as connection:
-        connection.exec_driver_sql("CREATE TABLE agencies (agency_id SMALLINT PRIMARY KEY)")
-        connection.exec_driver_sql("INSERT INTO agencies (agency_id) VALUES (1)")
+        connection.exec_driver_sql(
+            "INSERT INTO agencies (agency_id,agency_code,district,phone,status) VALUES (1,'AG_TEST','Pruebas','000000000','ACTIVA')"
+        )
     session_factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
     store = FakeRefreshStore()
     refresh_service = RefreshTokenService(store, ttl_seconds=604800)
@@ -128,15 +130,7 @@ def create_account(
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
-    permission_names = (
-        "USERS_READ",
-        "USERS_CREATE",
-        "USERS_UPDATE",
-        "USERS_ASSIGN_ROLE",
-        "ROLES_READ",
-        "ROLES_PERMISSIONS_MANAGE",
-        "PERMISSIONS_READ",
-    )
+    permission_names = tuple(PERMISSION_CATALOG)
     role.permissions = [
         Permission(
             permission_id=index,
@@ -345,7 +339,7 @@ def test_management_requires_permission_and_rejects_admin_role_assignment(api_cl
     assert "AGENCY_ADMIN" in agency_admin_assignment.json()["error"]["message"]
 
     agency_admin_permission = client.put("/api/v1/roles/2/permissions/1", headers=headers)
-    assert agency_admin_permission.status_code == 403
+    assert agency_admin_permission.status_code == 200
 
     root_permission_update = client.put("/api/v1/roles/1/permissions/1", headers=headers)
     assert root_permission_update.status_code == 403

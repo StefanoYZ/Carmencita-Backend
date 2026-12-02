@@ -18,9 +18,21 @@ PERMISSION_CATALOG = {
     "ROLES_READ": "Consultar roles aprobados.",
     "ROLES_PERMISSIONS_MANAGE": "Asignar o retirar permisos aprobados de roles.",
     "PERMISSIONS_READ": "Consultar permisos aprobados.",
+    "AGENCIES_READ": "Consultar agencias autorizadas.",
+    "AGENCIES_CREATE": "Crear agencias inactivas.",
+    "AGENCIES_UPDATE": "Modificar datos de agencias.",
+    "AGENCIES_ASSIGN_ADMIN": "Asignar o reemplazar administrador de agencia.",
+    "AGENCIES_CHANGE_STATUS": "Activar o desactivar agencias.",
 }
 
 PERMISSION_ASSIGNABLE_ROLES = {
     permission_name: frozenset({"ADMIN"})
     for permission_name in PERMISSION_CATALOG
 }
+
+AGENCY_ADMIN_DEFAULT_PERMISSIONS = frozenset({
+    "AGENCIES_READ", "USERS_READ", "USERS_CREATE", "USERS_UPDATE",
+    "USERS_ASSIGN_ROLE", "ROLES_READ",
+})
+for permission in AGENCY_ADMIN_DEFAULT_PERMISSIONS:
+    PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "AGENCY_ADMIN"})

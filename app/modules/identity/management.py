@@ -8,6 +8,7 @@ from app.core.errors import (
     AUTH_CONFLICT,
     AUTH_FORBIDDEN,
     AUTH_RESOURCE_NOT_FOUND,
+    AUTH_REFRESH_UNAVAILABLE,
     VALIDATION_ERROR,
     AuthError,
 )
@@ -21,23 +22,24 @@ from app.modules.identity.authorization import (
 from app.modules.identity.models import InternalUser, Permission, Role
 from app.modules.identity.repository import get_user_with_access
 from app.modules.identity.schemas import PermissionResponse, RoleResponse, UserCreate, UserResponse, UserUpdate
-from app.modules.identity.service import user_response
+from app.modules.identity.service import access_profile
 
 def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _user_response(user: InternalUser) -> UserResponse:
-    auth_data = user_response(user)
+def build_user_response(user: InternalUser) -> UserResponse:
+    roles, permissions = access_profile(user)
     return UserResponse(
         user_id=user.user_id,
         agency_id=user.agency_id,
         username=user.username,
+        can_authenticate=user.role.can_authenticate if user.role else False,
         full_name=user.full_name,
         phone=user.phone,
         is_active=user.is_active,
-        roles=auth_data.roles,
-        permissions=auth_data.permissions,
+        roles=roles,
+        permissions=permissions,
     )
 
 
@@ -61,6 +63,7 @@ def _permission_response(permission: Permission) -> PermissionResponse:
         permission_name=permission.permission_name,
         description=permission.description,
         is_active=permission.is_active,
+        assignable_roles=sorted(PERMISSION_ASSIGNABLE_ROLES.get(permission.permission_name, frozenset()) - {"ADMIN"}),
     )
 
 
@@ -71,7 +74,18 @@ def _get_user(session: Session, user_id: int) -> InternalUser:
     return user
 
 
-def create_user(session: Session, payload: UserCreate) -> UserResponse:
+def assert_user_scope(actor: InternalUser, user: InternalUser, *, writing: bool = False) -> None:
+    if actor.role.role_name == "ADMIN":
+        if writing and user.role and user.role.role_name == "AGENCY_ADMIN":
+            raise AuthError(AUTH_FORBIDDEN, "Usa el flujo dedicado del administrador de agencia.", status_code=403)
+        return
+    if actor.role.role_name != "AGENCY_ADMIN" or actor.agency_id != user.agency_id or user.role is None or user.role.role_name not in {"SECRETARY", "LOADER", "DRIVER"}:
+        raise AuthError(AUTH_RESOURCE_NOT_FOUND, "No se encontró el usuario solicitado.", status_code=404)
+
+
+def create_user(session: Session, payload: UserCreate, actor: InternalUser) -> UserResponse:
+    if actor.role.role_name != "ADMIN":
+        raise AuthError(AUTH_FORBIDDEN, "Crea usuarios desde el contexto autorizado de tu agencia.", status_code=403)
     username = payload.username.lower()
     phone = payload.phone
     if session.scalar(select(InternalUser.user_id).where(InternalUser.username == username)):
@@ -113,24 +127,34 @@ def create_user(session: Session, payload: UserCreate) -> UserResponse:
     except IntegrityError as exc:
         session.rollback()
         raise AuthError(AUTH_CONFLICT, "El nombre de acceso o teléfono ya está registrado.", status_code=409) from exc
-    return _user_response(get_user_with_access(session, user.user_id))
+    return build_user_response(get_user_with_access(session, user.user_id))
 
 
-def list_users(session: Session) -> list[UserResponse]:
+def list_users(session: Session, actor: InternalUser, *, agency_id: int | None = None) -> list[UserResponse]:
     statement = (
         select(InternalUser)
         .options(selectinload(InternalUser.role).selectinload(Role.permissions))
         .order_by(InternalUser.user_id)
     )
-    return [_user_response(user) for user in session.scalars(statement).all()]
+    if actor.role.role_name != "ADMIN":
+        statement = statement.where(
+            InternalUser.agency_id == actor.agency_id,
+            InternalUser.role.has(Role.role_name.in_(("SECRETARY", "LOADER", "DRIVER"))),
+        )
+    if agency_id is not None:
+        statement = statement.where(InternalUser.agency_id == agency_id)
+    return [build_user_response(user) for user in session.scalars(statement.limit(100)).all()]
 
 
-def get_user(session: Session, user_id: int) -> UserResponse:
-    return _user_response(_get_user(session, user_id))
-
-
-def update_user(session: Session, user_id: int, payload: UserUpdate) -> UserResponse:
+def get_user(session: Session, user_id: int, actor: InternalUser) -> UserResponse:
     user = _get_user(session, user_id)
+    assert_user_scope(actor, user)
+    return build_user_response(user)
+
+
+def update_user(session: Session, user_id: int, payload: UserUpdate, actor: InternalUser) -> UserResponse:
+    user = _get_user(session, user_id)
+    assert_user_scope(actor, user, writing=True)
     if payload.is_active is False and user.role and user.role.role_name == "ADMIN":
         raise AuthError(AUTH_FORBIDDEN, "La cuenta raíz no se puede desactivar mediante la API.", status_code=403)
 
@@ -147,6 +171,9 @@ def update_user(session: Session, user_id: int, payload: UserUpdate) -> UserResp
             raise AuthError(AUTH_CONFLICT, "Ya existe un usuario con ese teléfono.", status_code=409)
         user.phone = payload.phone
     if payload.password is not None:
+        minimum, maximum = (12, 128) if user.role.role_name == "ADMIN" else (8, 30)
+        if not user.role.can_authenticate or not minimum <= len(payload.password) <= maximum:
+            raise AuthError(VALIDATION_ERROR, "La contraseña no corresponde al tipo de cuenta.", status_code=422)
         user.password_hash = hash_password(payload.password)
     if payload.full_name is not None:
         user.full_name = payload.full_name
@@ -158,7 +185,7 @@ def update_user(session: Session, user_id: int, payload: UserUpdate) -> UserResp
     except IntegrityError as exc:
         session.rollback()
         raise AuthError(AUTH_CONFLICT, "El teléfono ya está registrado para otra cuenta.", status_code=409) from exc
-    return _user_response(get_user_with_access(session, user_id))
+    return build_user_response(get_user_with_access(session, user_id))
 
 def list_roles(session: Session) -> list[RoleResponse]:
     statement = select(Role).options(selectinload(Role.permissions)).order_by(Role.role_id)
@@ -186,6 +213,7 @@ def _get_assignable_role_permission(
         select(Role)
         .where(Role.role_id == role_id)
         .options(selectinload(Role.permissions))
+        .with_for_update()
     )
     permission = session.get(Permission, permission_id)
     if role is None or permission is None:
@@ -218,11 +246,12 @@ def assign_permission_to_role(session: Session, role_id: int, permission_id: int
     if permission not in role.permissions:
         role.permissions.append(permission)
         role.updated_at = _now()
-        try:
-            session.commit()
-        except IntegrityError as exc:
-            session.rollback()
-            raise AuthError(AUTH_CONFLICT, "La asignación del permiso entró en conflicto.", status_code=409) from exc
+    role.permissions_configured = True
+    try:
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        raise AuthError(AUTH_CONFLICT, "La asignación del permiso entró en conflicto.", status_code=409) from exc
     return _role_response(role)
 
 
@@ -231,17 +260,21 @@ def remove_permission_from_role(session: Session, role_id: int, permission_id: i
     if permission in role.permissions:
         role.permissions.remove(permission)
         role.updated_at = _now()
-        session.commit()
+    role.permissions_configured = True
+    session.commit()
     return _role_response(role)
 
 
-def assign_role(session: Session, user_id: int, role_id: int) -> UserResponse:
+async def assign_role(session: Session, user_id: int, role_id: int, actor: InternalUser, refresh_service) -> UserResponse:
     user = _get_user(session, user_id)
+    assert_user_scope(actor, user, writing=True)
     role = session.get(Role, role_id)
     if role is None:
         raise AuthError(AUTH_RESOURCE_NOT_FOUND, "No se encontró el rol solicitado.", status_code=404)
     if user.role is not None and user.role.role_name == "ADMIN":
         raise AuthError(AUTH_FORBIDDEN, "El rol de la cuenta raíz no se puede cambiar mediante la API.", status_code=403)
+    if user.role is not None and not user.role.can_authenticate:
+        raise AuthError(AUTH_FORBIDDEN, "La identidad de conductor no se convierte en cuenta autenticable.", status_code=403)
     if role.role_name not in OPERATIONAL_ROLE_NAMES:
         raise AuthError(
             AUTH_FORBIDDEN,
@@ -253,8 +286,12 @@ def assign_role(session: Session, user_id: int, role_id: int) -> UserResponse:
     if not role.is_active:
         raise AuthError(AUTH_CONFLICT, "No se puede asignar un rol inactivo.", status_code=409)
     if user.role is None or user.role.role_id != role.role_id:
+        try:
+            await refresh_service.revoke_user(str(user_id))
+        except Exception as error:
+            raise AuthError(AUTH_REFRESH_UNAVAILABLE, "El servicio de sesiones no está disponible; no se modificó el rol.", status_code=503) from error
         user.auth_version += 1
     user.role = role
     user.updated_at = _now()
     session.commit()
-    return _user_response(get_user_with_access(session, user_id))
+    return build_user_response(get_user_with_access(session, user_id))
