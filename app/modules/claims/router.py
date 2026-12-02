@@ -112,6 +112,7 @@ def resolution(claim_id: ClaimId,payload: ResolutionCreate,session: DbSession,ac
 
 @router.post("/claims/{claim_id}/resolutions/{resolution_id}/verify",response_model=ClaimResponse,summary="Verificar compensación con separación")
 def verify(claim_id: ClaimId,resolution_id: Annotated[int,Path(ge=1)],payload: Verification,session: DbSession,actor: Verify,store: Store):
+    require_operational_agency(session,actor,lock=True)
     return service.verify(session,actor,claim_id,resolution_id,payload,store)
 
 
