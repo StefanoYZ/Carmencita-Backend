@@ -44,6 +44,7 @@ PERMISSION_CATALOG = {
     "LOAD_TRAIN": "Corregir posiciones durante entrenamiento.",
     "ML_READ": "Consultar versiones y evaluaciones del modelo.",
     "ML_MANAGE": "Preparar, entrenar, evaluar y activar modelos aceptados.",
+    "REPORTS_EXPORT": "Exportar reportes operativos por filtros autorizados.",
 }
 
 PERMISSION_ASSIGNABLE_ROLES = {

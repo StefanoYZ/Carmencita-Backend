@@ -112,6 +112,7 @@ def test_every_openapi_operation_has_a_valid_spanish_summary() -> None:
         ("post", "/api/v1/ml/datasets/{version}/train"): "Entrenar versión supervisada identificable",
         ("post", "/api/v1/ml/models/{version}/evaluate"): "Evaluar contra referencia manual",
         ("post", "/api/v1/ml/evaluations/{evaluation_id}/activate"): "Activar evaluación aceptada explícitamente",
+        ("get", "/api/v1/reports/operational.csv"): "Exportar reporte operativo autorizado",
     }
     actual_summaries = {
         (method.lower(), path): operation.get("summary")
