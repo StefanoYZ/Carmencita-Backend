@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     jwt_secret_key: SecretStr | None = None
     redis_url: str = "redis://localhost:6379/0"
     redis_timeout_seconds: int = Field(default=3, ge=1, le=30)
+    readiness_timeout_seconds: int = Field(default=5, ge=1, le=10)
     login_failure_limit: int = Field(default=10, ge=1)
     login_failure_window_seconds: int = Field(default=900, ge=1)
     login_pause_seconds: int = Field(default=300, ge=1)
