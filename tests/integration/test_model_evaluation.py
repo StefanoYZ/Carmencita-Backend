@@ -40,7 +40,11 @@ def test_ml_native_pipeline_persists_inconclusive_and_blocks_activation(real_cli
     def redundant_training(*args):
         raise AssertionError("An unchanged dataset/algorithm must reuse its model.")
     monkeypatch.setattr("app.modules.ml.learning.train", redundant_training)
-    reused = client.post(f"/api/v1/ml/datasets/{version}/train",headers=headers)
+    with monkeypatch.context() as cached:
+        def redundant_profiling(*args,**kwargs):
+            raise AssertionError("Reused models must not start trackers or persist a training profile.")
+        cached.setattr("app.core.resource_metrics.operation_window", redundant_profiling)
+        reused = client.post(f"/api/v1/ml/datasets/{version}/train",headers=headers)
     assert reused.status_code == 200 and reused.json() == trained.json()
     evaluated = client.post(f"/api/v1/ml/models/{model}/evaluate",headers=headers)
     assert evaluated.status_code == 200
@@ -50,7 +54,7 @@ def test_ml_native_pipeline_persists_inconclusive_and_blocks_activation(real_cli
     assert "content" not in status["datasets"][0] and "parameters" not in status["models"][0]
     with get_session_factory()() as session:
         metrics = list(session.scalars(select(ResourceMeasurement)))
-        assert len(metrics) == 3
+        assert len(metrics) == 2
         assert {m.operation for m in metrics} == {"ML_TRAIN","ML_EVALUATE"}
         assert all(m.energy_status == "NOT_MEASURED" and m.energy_kwh is None for m in metrics)
         assert all(m.wall_seconds >= 0 and m.process_cpu_seconds >= 0 for m in metrics)

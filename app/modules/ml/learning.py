@@ -50,16 +50,25 @@ def namespace(data):
     return NS(**{key: D(value) if key.endswith("_cm") or key in {"weight_kg","load_capacity_kg"} else value for key,value in data.items()})
 
 
-def predict(parameters, truck_data, cargo_data, *, seconds=4.0):
+def predict(parameters, truck_data, cargo_data, *, seconds=4.0, reuse_neighbors=True):
     start = perf_counter()
     truck = namespace(truck_data)
     boxes, output = [], []
+    # Request-local only: immutable model/input for this call. Never cache client
+    # data globally or reuse a neighborhood across model versions.
+    neighbor_cache = {}
+    dimensions = (truck.length_cm, truck.width_cm, truck.height_cm)
     for cargo in sorted(cargo_data, key=lambda p: -float(p["length_cm"]) * float(p["width_cm"]) * float(p["height_cm"])):
         if perf_counter() - start > seconds:
             break
         target = feature(truck_data, cargo)
-        neighbors = nsmallest(5, parameters["examples"], key=lambda sample: sum((a-b)**2 for a,b in zip(sample["features"], target)))
-        dimensions = (truck.length_cm, truck.width_cm, truck.height_cm)
+        cache_key = tuple(target)
+        neighbors = neighbor_cache.get(cache_key) if reuse_neighbors else None
+        if neighbors is None:
+            neighbors = nsmallest(5, parameters["examples"], key=lambda sample: sum((a-b)**2 for a,b in zip(sample["features"], target)))
+            if reuse_neighbors:
+                neighbor_cache[cache_key] = neighbors
+        package = namespace(cargo)
         points = {tuple((D(str(c)) * limit).quantize(D(".01")) for c,limit in zip(sample["position"], dimensions)) for sample in neighbors}
         points.add((D(0),D(0),D(0)))
         for existing in boxes:
@@ -74,7 +83,7 @@ def predict(parameters, truck_data, cargo_data, *, seconds=4.0):
             for code in codes:
                 p = NS(shipment_id=cargo["shipment_id"], position_x_cm=point[0],position_y_cm=point[1],position_z_cm=point[2],orientation_code=code)
                 try:
-                    box = physics.make_box(namespace(cargo), p)
+                    box = physics.make_box(package, p)
                 except ValueError:
                     continue
                 if not physics.validate(truck, [*boxes,box]):

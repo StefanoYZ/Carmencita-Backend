@@ -41,6 +41,10 @@ Un error funcional se registra como tal y se vuelve a lanzar sin sustituirlo.
 Si falla la telemetría, no se revierte el negocio: se emite una advertencia fija,
 sin detalles privados de conexión.
 
+Reutilizar un modelo ya existente no inicia el tracker ni genera un nuevo perfil
+de entrenamiento. `ML_TRAIN` registra entrenamiento ejecutado, no el número de
+solicitudes que consultan/reutilizan el modelo.
+
 Las ventanas pueden incluir trabajo concurrente del mismo proceso: no atribuir
 su CPU/energía exclusivamente al usuario o tarea ni sumar ventanas superpuestas
 como si fueran consumo total del sistema.
@@ -112,3 +116,14 @@ La política de suspensión/región/monitorización se aprueba junto al objetivo
 disponibilidad: mantener servicios despiertos puede aumentar energía y costo.
 El proceso de [recuperación](availability-recovery.md) protege datos y objetos,
 sin afirmar que un ping pruebe un SLA mensual.
+
+## Mejora local reproducible del predictor
+
+El predictor reutiliza vecinos para características idénticas dentro de la misma
+llamada y evita conversiones Decimal en cada candidato. No mantiene caché global
+ni omite las comprobaciones físicas. El [protocolo A/B local](green-local-benchmark.md)
+incluye características repetidas y distintas, equivalencia exacta de layout,
+muestras crudas, CPU/tiempo y memoria Python en corridas separadas.
+
+El instrumento sirve para comprobar una optimización sin despliegue; no mide
+energía, no acepta modelos y no equivale a una línea base comercial representativa.
