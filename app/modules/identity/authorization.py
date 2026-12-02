@@ -38,6 +38,10 @@ PERMISSION_CATALOG = {
     "RECEIPTS_READ": "Consultar y descargar comprobantes autorizados.",
     "RECEIPTS_ISSUE": "Emitir y reintentar comprobantes de pagos aprobados.",
     "DELIVERIES_CREATE": "Recibir envíos y validar entregas en agencia de destino.",
+    "TRUCKS_MANAGE": "Registrar vehículos y capacidades de carga.",
+    "LOAD_ORDERS_READ": "Consultar órdenes de carga de la agencia.",
+    "LOAD_ORDERS_MANAGE": "Planificar, confirmar y despachar carga de la agencia.",
+    "LOAD_TRAIN": "Corregir posiciones durante entrenamiento.",
 }
 
 PERMISSION_ASSIGNABLE_ROLES = {
@@ -48,6 +52,7 @@ PERMISSION_ASSIGNABLE_ROLES = {
 AGENCY_ADMIN_DEFAULT_PERMISSIONS = frozenset({
     "AGENCIES_READ", "USERS_READ", "USERS_CREATE", "USERS_UPDATE",
     "USERS_ASSIGN_ROLE", "ROLES_READ",
+    "LOAD_ORDERS_READ",
 })
 for permission in AGENCY_ADMIN_DEFAULT_PERMISSIONS:
     PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "AGENCY_ADMIN"})
@@ -65,3 +70,6 @@ for permission in ("RECEIPTS_READ", "RECEIPTS_ISSUE"):
     PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "SECRETARY"})
 
 PERMISSION_ASSIGNABLE_ROLES["DELIVERIES_CREATE"] = frozenset({"ADMIN", "SECRETARY"})
+PERMISSION_ASSIGNABLE_ROLES["LOAD_ORDERS_READ"] = frozenset({"ADMIN", "AGENCY_ADMIN", "SECRETARY", "LOADER"})
+for permission in ("LOAD_ORDERS_MANAGE", "LOAD_TRAIN"):
+    PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "LOADER"})
