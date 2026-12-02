@@ -105,6 +105,13 @@ def test_every_openapi_operation_has_a_valid_spanish_summary() -> None:
         ("post", "/api/v1/load-orders/{order_id}/shipments"): "Asociar paquete apto autorizado",
         ("put", "/api/v1/load-orders/{order_id}/training-placements"): "Validar correcciones de entrenamiento",
         ("post", "/api/v1/load-orders/{order_id}/actions/{action}"): "Actualizar ciclo de carga",
+        ("post", "/api/v1/load-orders/{order_id}/recommend"): "Generar recomendación aceptada validada",
+        ("get", "/api/v1/ml/status"): "Consultar versiones y evaluaciones",
+        ("post", "/api/v1/ml/datasets"): "Preparar datos humanos válidos",
+        ("post", "/api/v1/ml/datasets/{version}/review"): "Documentar representatividad del conjunto",
+        ("post", "/api/v1/ml/datasets/{version}/train"): "Entrenar versión supervisada identificable",
+        ("post", "/api/v1/ml/models/{version}/evaluate"): "Evaluar contra referencia manual",
+        ("post", "/api/v1/ml/evaluations/{evaluation_id}/activate"): "Activar evaluación aceptada explícitamente",
     }
     actual_summaries = {
         (method.lower(), path): operation.get("summary")

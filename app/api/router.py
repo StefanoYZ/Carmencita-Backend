@@ -11,6 +11,7 @@ from app.modules.payments.router import router as payments_router
 from app.modules.receipts.router import router as receipts_router
 from app.modules.tracking.router import router as tracking_router
 from app.modules.loading.router import router as loading_router
+from app.modules.ml.router import router as ml_router
 
 
 api_router = APIRouter()
@@ -24,6 +25,7 @@ api_router.include_router(payments_router)
 api_router.include_router(receipts_router)
 api_router.include_router(tracking_router)
 api_router.include_router(loading_router)
+api_router.include_router(ml_router)
 api_router.include_router(users_router)
 api_router.include_router(roles_router)
 api_router.include_router(permissions_router)
