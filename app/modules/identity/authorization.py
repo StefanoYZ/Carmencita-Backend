@@ -45,6 +45,8 @@ PERMISSION_CATALOG = {
     "ML_READ": "Consultar versiones y evaluaciones del modelo.",
     "ML_MANAGE": "Preparar, entrenar, evaluar y activar modelos aceptados.",
     "REPORTS_EXPORT": "Exportar reportes operativos por filtros autorizados.",
+    "PICKUPS_READ": "Consultar solicitudes de recojo de la agencia.",
+    "PICKUPS_MANAGE": "Registrar y actualizar recojos de la agencia.",
 }
 
 PERMISSION_ASSIGNABLE_ROLES = {
@@ -77,3 +79,5 @@ PERMISSION_ASSIGNABLE_ROLES["LOAD_ORDERS_READ"] = frozenset({"ADMIN", "AGENCY_AD
 for permission in ("LOAD_ORDERS_MANAGE", "LOAD_TRAIN"):
     PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "LOADER"})
 PERMISSION_ASSIGNABLE_ROLES["ML_READ"] = frozenset({"ADMIN", "LOADER"})
+for permission in ("PICKUPS_READ","PICKUPS_MANAGE"):
+    PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN","SECRETARY"})

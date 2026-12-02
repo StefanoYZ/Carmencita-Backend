@@ -113,6 +113,9 @@ def test_every_openapi_operation_has_a_valid_spanish_summary() -> None:
         ("post", "/api/v1/ml/models/{version}/evaluate"): "Evaluar contra referencia manual",
         ("post", "/api/v1/ml/evaluations/{evaluation_id}/activate"): "Activar evaluación aceptada explícitamente",
         ("get", "/api/v1/reports/operational.csv"): "Exportar reporte operativo autorizado",
+        ("get", "/api/v1/pickups"): "Consultar recojos de agencia",
+        ("post", "/api/v1/pickups"): "Registrar solicitud de recojo",
+        ("post", "/api/v1/pickups/{pickup_id}/status"): "Actualizar recojo mediante transición",
     }
     actual_summaries = {
         (method.lower(), path): operation.get("summary")
