@@ -73,6 +73,13 @@ def test_every_openapi_operation_has_a_valid_spanish_summary() -> None:
         ("post", "/api/v1/quotes"): "Calcular cotización de envío",
         ("get", "/api/v1/public/destinations"): "Consultar rutas públicas disponibles",
         ("post", "/api/v1/public/quotes"): "Cotizar envío sin cuenta",
+        ("get", "/api/v1/shipments"): "Listar envíos autorizados",
+        ("get", "/api/v1/shipments/{shipment_id}"): "Consultar envío autorizado",
+        ("post", "/api/v1/shipments/cash-on-delivery"): "Admitir envío con contraentrega",
+        ("put", "/api/v1/shipments/{shipment_id}"): "Corregir envío modificable",
+        ("post", "/api/v1/shipments/{shipment_id}/admit"): "Admitir pre-registro vigente",
+        ("post", "/api/v1/shipments/{shipment_id}/cancel"): "Anular pre-registro elegible",
+        ("post", "/api/v1/public/pre-registrations"): "Crear pre-registro público",
     }
     actual_summaries = {
         (method.lower(), path): operation.get("summary")

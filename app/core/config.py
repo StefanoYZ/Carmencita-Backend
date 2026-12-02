@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     login_pause_seconds: int = Field(default=300, ge=1)
     public_quote_limit: int = Field(default=30, ge=1)
     public_quote_window_seconds: int = Field(default=60, ge=1)
+    public_preregistration_limit: int = Field(default=10, ge=1)
+    public_preregistration_window_seconds: int = Field(default=900, ge=1)
     access_token_ttl_seconds: int = 600
     refresh_token_ttl_seconds: int = 604800
     refresh_cookie_name: str = "refresh_token"
