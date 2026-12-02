@@ -29,6 +29,10 @@ PERMISSION_CATALOG = {
     "DESTINATIONS_READ": "Consultar agencias activas para rutas.",
     "QUOTES_CREATE": "Calcular cotizaciones de envíos.",
     "TARIFFS_MANAGE": "Configurar versiones de tarifas e impuestos por ruta.",
+    "SHIPMENTS_READ": "Consultar envíos de agencias autorizadas.",
+    "SHIPMENTS_CREATE": "Admitir envíos presenciales y pre-registros.",
+    "SHIPMENTS_UPDATE": "Corregir envíos modificables.",
+    "SHIPMENTS_CANCEL": "Anular pre-registros elegibles.",
 }
 
 PERMISSION_ASSIGNABLE_ROLES = {
@@ -44,4 +48,7 @@ for permission in AGENCY_ADMIN_DEFAULT_PERMISSIONS:
     PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "AGENCY_ADMIN"})
 
 for permission in ("CLIENTS_READ", "CLIENTS_CREATE", "CLIENTS_UPDATE", "DESTINATIONS_READ", "QUOTES_CREATE"):
+    PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "SECRETARY"})
+
+for permission in ("SHIPMENTS_READ", "SHIPMENTS_CREATE", "SHIPMENTS_UPDATE", "SHIPMENTS_CANCEL"):
     PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "SECRETARY"})
