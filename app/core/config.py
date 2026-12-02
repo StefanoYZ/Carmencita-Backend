@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     artifact_local_root: str | None = None
     sunat_beta_enabled: bool = False
     lycet_beta_contract_verified: bool = False
+    groq_enabled: bool = False
+    groq_api_key: SecretStr | None = None
+    groq_model: str = Field(default="llama-3.3-70b-versatile",pattern=r"^[A-Za-z0-9/._-]{1,100}$")
     lycet_api_url: HttpUrl | None = None
     lycet_client_token: SecretStr | None = None
     sunat_company_json: SecretStr | None = None
