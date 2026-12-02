@@ -38,10 +38,20 @@ class Settings(BaseSettings):
     refresh_cookie_domain: str | None = None
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     database_url: str | None = None
+    artifact_backend: Literal["local", "gcs"] = "local"
+    artifact_bucket: str | None = None
+    artifact_local_root: str | None = None
+    sunat_beta_enabled: bool = False
+    lycet_beta_contract_verified: bool = False
+    lycet_api_url: HttpUrl | None = None
+    lycet_client_token: SecretStr | None = None
+    sunat_company_json: SecretStr | None = None
+    sunat_boleta_series: str | None = None
+    sunat_factura_series: str | None = None
     reniec_api_url: HttpUrl | None = None
     reniec_api_token: SecretStr | None = None
 
-    @field_validator("reniec_api_url")
+    @field_validator("reniec_api_url", "lycet_api_url")
     @classmethod
     def require_https_provider(cls, value):
         if value is not None and (value.scheme != "https" or value.username or value.password):
