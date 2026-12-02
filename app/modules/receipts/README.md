@@ -18,7 +18,9 @@ Un pago tiene como máximo un comprobante. FACTURA exige RUC válido del pagador
   Tras un timeout solo se consulta ese mismo documento: no se asigna otro número
   ni se vuelve a enviar a ciegas.
 - Un resultado exitoso exige CDR ZIP limitado y XML sin DTD/entidades con código
-  coincidente; HTTP 200 solo no basta. Los resultados no exitosos se conservan.
+  coincidente, emisor y serie/número del documento solicitado. XML firmado, si se
+  proporciona, debe corresponder al mismo emisor/documento. HTTP 200 o un CDR
+  aceptado de otro comprobante no bastan. Los resultados no exitosos se conservan.
 - XML/CDR/PDF proporcionados se conservan como objetos privados opacos con SHA-256.
   La API descarga bytes solo después de autorizar el pago y comprobar el hash;
   no publica rutas ni URLs permanentes.
