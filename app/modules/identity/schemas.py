@@ -1,29 +1,7 @@
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-
-
-def to_camel(value: str) -> str:
-    first, *rest = value.split("_")
-    return first + "".join(part.capitalize() for part in rest)
-
-
-class ApiSchema(BaseModel):
-    model_config = ConfigDict(
-        alias_generator=to_camel,
-        extra="forbid",
-        populate_by_name=False,
-        str_strip_whitespace=False,
-    )
-
-
-class ApiResponseSchema(ApiSchema):
-    model_config = ConfigDict(
-        alias_generator=to_camel,
-        extra="forbid",
-        populate_by_name=True,
-        validate_by_name=True,
-    )
+from pydantic import ConfigDict, Field, field_validator
+from app.core.schemas import ApiSchema, ApiResponseSchema, to_camel
 
 
 Username = Annotated[str, Field(min_length=1, max_length=30, pattern=r"^[A-Za-z0-9]+$")]
@@ -133,15 +111,6 @@ class UserResponse(ApiResponseSchema):
     is_active: bool
     roles: list[str]
     permissions: list[str]
-
-    model_config = ConfigDict(
-        alias_generator=to_camel,
-        extra="forbid",
-        populate_by_name=True,
-        validate_by_name=True,
-        from_attributes=True,
-    )
-
 
 class RoleResponse(ApiResponseSchema):
     role_id: int

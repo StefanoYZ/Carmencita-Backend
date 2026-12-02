@@ -23,6 +23,10 @@ PERMISSION_CATALOG = {
     "AGENCIES_UPDATE": "Modificar datos de agencias.",
     "AGENCIES_ASSIGN_ADMIN": "Asignar o reemplazar administrador de agencia.",
     "AGENCIES_CHANGE_STATUS": "Activar o desactivar agencias.",
+    "CLIENTS_READ": "Buscar clientes por documento exacto.",
+    "CLIENTS_CREATE": "Registrar clientes y consultar RENIEC.",
+    "CLIENTS_UPDATE": "Actualizar contactos de clientes.",
+    "DESTINATIONS_READ": "Consultar agencias activas para rutas.",
 }
 
 PERMISSION_ASSIGNABLE_ROLES = {
@@ -36,3 +40,6 @@ AGENCY_ADMIN_DEFAULT_PERMISSIONS = frozenset({
 })
 for permission in AGENCY_ADMIN_DEFAULT_PERMISSIONS:
     PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "AGENCY_ADMIN"})
+
+for permission in ("CLIENTS_READ", "CLIENTS_CREATE", "CLIENTS_UPDATE", "DESTINATIONS_READ"):
+    PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "SECRETARY"})
