@@ -1,0 +1,34 @@
+import pytest
+from pydantic import ValidationError
+from app.core.environmental import Inventory, calculate
+
+
+def payload(**extra):
+    return {"components":[{"name":"backend","energyKwh":"2","physicalGridGco2PerKwh":"300","energySource":"MODEL"}],
+            "functionalUnit":"delivered_shipment","functionalUnits":10,**extra}
+
+
+def test_partial_inventory_is_not_a_complete_sci_or_a_measurement():
+    report = calculate(Inventory.model_validate(payload()))
+    assert report["operationalGco2PerUnit"] == "60"
+    assert report["sciGco2PerUnit"] is None
+    assert report["hasModeledEnergy"] and report["offsetsAndAvoidedEmissionsIncluded"] is False
+
+
+def test_complete_calculation_requires_explicit_embodied_boundary_and_units():
+    report = calculate(Inventory.model_validate(payload(boundaryComplete=True,functionalUnitsVerified=True,embodiedGco2="100")))
+    assert report["sciGco2PerUnit"] == "70"
+    assert report["status"] == "CALCULATED_FROM_SUPPLIED_INPUTS_NOT_CERTIFICATION"
+
+
+@pytest.mark.parametrize("changes",[{"functionalUnits":0},{"embodiedGco2":"-1"},{"paperOffsets":"1000"}])
+def test_invalid_denominators_and_external_offsets_are_rejected(changes):
+    with pytest.raises(ValidationError):
+        Inventory.model_validate(payload(**changes))
+
+
+def test_duplicate_components_do_not_double_count_energy():
+    body = payload()
+    body["components"] *= 2
+    with pytest.raises(ValueError):
+        calculate(Inventory.model_validate(body))

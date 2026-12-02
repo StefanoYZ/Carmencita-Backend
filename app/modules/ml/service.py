@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from app.core.config import get_settings
 from app.core.errors import AuthError
+from app.core.resource_metrics import measured
 from app.modules.loading import physics
 from app.modules.loading.models import LoadOrder, Placement
 from app.modules.loading import service as loading
@@ -23,6 +24,7 @@ def dataset_response(dataset):
                 representativeReviewed=dataset.representative_reviewed)
 
 
+@measured("ML_PREPARE")
 def prepare(session):
     groups = []
     orders = list(session.scalars(select(LoadOrder).where(LoadOrder.status.in_(("LOADING","DEPARTED","COMPLETED"))).order_by(LoadOrder.load_order_id).limit(1000)))
@@ -68,10 +70,16 @@ def prepare(session):
     return dataset_response(dataset)
 
 
+@measured("ML_TRAIN")
 def train(session, version):
     dataset = session.get(Dataset, version)
     if dataset is None:
         missing("No se encontró el conjunto preparado.")
+    existing = session.scalar(select(ModelVersion).where(
+        ModelVersion.dataset_version == version, ModelVersion.parameters["algorithm"].as_string() == learning.ALGORITHM,
+    ).order_by(ModelVersion.model_version).limit(1))
+    if existing is not None:
+        return dict(modelVersion=existing.model_version,datasetVersion=version,algorithm=learning.ALGORITHM)
     try:
         parameters = learning.train(dataset.content["groups"])
     except ValueError as error:
@@ -90,6 +98,7 @@ def train(session, version):
     return dict(modelVersion=model_version,datasetVersion=version,algorithm=parameters["algorithm"])
 
 
+@measured("ML_EVALUATE")
 def evaluate(session, version):
     model = session.get(ModelVersion, version)
     if model is None:
@@ -128,6 +137,7 @@ def accepted_model(session):
     return session.get(ModelVersion,evaluation.model_version)
 
 
+@measured("ML_RECOMMEND")
 def recommend(session, actor, oid, payload):
     order = loading.scoped_order(session,actor,oid,lock=True)
     if order.status != "PLANNED" or order.flow_mode != "RECOMMENDATION" or order.current_revision != payload.expected_revision:

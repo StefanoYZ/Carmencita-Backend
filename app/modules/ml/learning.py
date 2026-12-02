@@ -7,6 +7,8 @@ from time import perf_counter
 from types import SimpleNamespace as NS
 from app.modules.loading import physics
 
+ALGORITHM = "nearest-label-physical-search-v1"
+
 
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -40,7 +42,7 @@ def train(groups):
     if len(examples) > 10000:
         stride = len(examples) / 10000
         examples = [examples[int(i * stride)] for i in range(10000)]
-    return {"algorithm": "nearest-label-physical-search-v1", "examples": examples,
+    return {"algorithm": ALGORITHM, "examples": examples,
             "trainingGroupHashes": [g["groupKey"] for g in training]}
 
 
