@@ -19,7 +19,7 @@ def test_group_splits_are_disjoint_and_reproducible():
 def test_supervised_labels_and_physical_prediction_do_not_fabricate_improvement():
     source = groups(200)
     model = learning.train(source)
-    assert model["algorithm"] == "nearest-label-physical-search-v1"
+    assert model["algorithm"] == "supervised-cart-packing-v2"
     count, metrics, result = learning.evaluate(model,source,representative_reviewed=True)
     assert count == 30 and metrics["physical_violations"] == 0
     assert metrics["fit_ratio"] == 1 and metrics["relative_volume_improvement"] == 0
@@ -49,7 +49,7 @@ def test_acceptance_formula_on_explicit_synthetic_partial_manual_baseline():
 
 def test_repeated_features_reuse_neighbors_without_changing_layout_or_inputs(monkeypatch):
     source = groups(40)
-    model = learning.train(source)
+    model = learning.train_neighbors(source)
     cargo = [{**source[0]["packages"][0], "shipment_id":i+1} for i in range(8)]
     before = learning.digest(dict(model=model,cargo=cargo))
     original = learning.nsmallest
@@ -71,7 +71,7 @@ def test_repeated_features_reuse_neighbors_without_changing_layout_or_inputs(mon
 
 def test_neighbor_reuse_preserves_base_orientations_and_distinct_features():
     source = groups(40)
-    model = learning.train(source)
+    model = learning.train_neighbors(source)
     sample = model["examples"][0]
     model["examples"] = [{**sample, "orientation":code} for code in learning.physics.ORIENTATIONS]
     cargo = [{**source[0]["packages"][0], "shipment_id":i+1, "base_orientation":base}

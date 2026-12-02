@@ -116,6 +116,7 @@ autorización para que un access token antiguo no reviva al reactivar una cuenta
 - [Tracking y entrega](app/modules/tracking/README.md).
 - [Carga y acomodo](app/modules/loading/README.md).
 - [Entrenamiento y evaluación](app/modules/ml/README.md).
+- [Modelo supervisado y protocolo de comparación/reemplazo](docs/ml-supervised.md).
 - [Reportes](app/modules/reports/README.md).
 - [Recojos](app/modules/pickups/README.md).
 - [Asistente](app/modules/assistant/README.md).

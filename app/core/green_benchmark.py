@@ -32,7 +32,9 @@ def synthetic_workload(*, groups=360, packages=24, unique=False):
         for i in range(groups)
     ]
     cargo = [package(i if unique else i % 4, i + 1) for i in range(packages)]
-    return learning.train(source), truck, cargo
+    # Keep protocol v1 comparable to its recorded results after the default model
+    # changes. This benchmark is specifically neighbor reuse, not CART acceptance.
+    return learning.train_neighbors(source), truck, cargo
 
 
 def _validate(output, truck, cargo):
