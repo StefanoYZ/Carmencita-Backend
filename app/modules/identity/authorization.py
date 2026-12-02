@@ -27,6 +27,8 @@ PERMISSION_CATALOG = {
     "CLIENTS_CREATE": "Registrar clientes y consultar RENIEC.",
     "CLIENTS_UPDATE": "Actualizar contactos de clientes.",
     "DESTINATIONS_READ": "Consultar agencias activas para rutas.",
+    "QUOTES_CREATE": "Calcular cotizaciones de envíos.",
+    "TARIFFS_MANAGE": "Configurar versiones de tarifas e impuestos por ruta.",
 }
 
 PERMISSION_ASSIGNABLE_ROLES = {
@@ -41,5 +43,5 @@ AGENCY_ADMIN_DEFAULT_PERMISSIONS = frozenset({
 for permission in AGENCY_ADMIN_DEFAULT_PERMISSIONS:
     PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "AGENCY_ADMIN"})
 
-for permission in ("CLIENTS_READ", "CLIENTS_CREATE", "CLIENTS_UPDATE", "DESTINATIONS_READ"):
+for permission in ("CLIENTS_READ", "CLIENTS_CREATE", "CLIENTS_UPDATE", "DESTINATIONS_READ", "QUOTES_CREATE"):
     PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "SECRETARY"})
