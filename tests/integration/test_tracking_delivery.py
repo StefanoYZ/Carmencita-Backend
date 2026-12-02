@@ -107,3 +107,33 @@ def test_origin_secretary_cannot_receive_or_deliver_at_destination(real_client):
     actor = {"Authorization": f"Bearer {login(client, {key: secretary[key] for key in ('username', 'password')})}"}
     assert client.post(f"/api/v1/shipments/{sid}/arrive", headers=actor).status_code == 404
     assert client.post(f"/api/v1/shipments/{sid}/delivery", headers=actor, json=details).status_code == 404
+
+
+def test_delivery_uses_shipment_phone_snapshot_after_master_contact_changes(real_client):
+    client, headers, sid, shipment, details = shipment_for_delivery(real_client)
+    original_phone = details["phone"]
+    new_phone = "000000008"
+    assert original_phone != new_phone
+    transit_fixture(sid)
+    assert client.post(f"/api/v1/shipments/{sid}/arrive", headers=headers).status_code == 200
+    assert client.post(f"/api/v1/shipments/{sid}/agency-payment", headers=headers, json=collection()).status_code == 201
+    update = client.patch(f"/api/v1/clients/{shipment['receiverClientId']}", headers=headers, json={
+        "fullName": details["fullName"], "phone": new_phone, "email": None,
+    })
+    assert update.status_code == 200
+    wrong = client.post(f"/api/v1/shipments/{sid}/delivery", headers=headers, json={**details, "phone": new_phone})
+    assert wrong.status_code == 422
+    delivered = client.post(f"/api/v1/shipments/{sid}/delivery", headers=headers, json=details)
+    assert delivered.status_code == 200
+    evidence = delivered.json()
+    assert evidence["receiverType"] == "DESTINATARIO" and evidence["receiverPhone"] == original_phone
+    # Replaying never rebuilds immutable evidence from the latest directory contact.
+    replay = client.post(f"/api/v1/shipments/{sid}/delivery", headers=headers, json=details)
+    assert replay.status_code == 200
+    repeated = replay.json()
+    assert datetime.fromisoformat(repeated.pop("deliveredAt")) == datetime.fromisoformat(evidence["deliveredAt"])
+    assert repeated == {key: value for key, value in evidence.items() if key != "deliveredAt"}
+    with get_session_factory()() as session:
+        assert session.get(Client, shipment["receiverClientId"]).phone == new_phone
+        assert session.get(Shipment, sid).receiver_phone == original_phone
+        assert session.get(Delivery, evidence["deliveryId"]).receiver_phone == original_phone

@@ -60,7 +60,7 @@ def confirm_delivery(session, actor, shipment_id, payload):
         return DeliveryResponse.model_validate(existing)
     receiver = session.get(Client, shipment.receiver_client_id)
     is_recipient = receiver.document_type == "DNI" and hmac.compare_digest(receiver.document_number, payload.receiver_dni)
-    if is_recipient and not hmac.compare_digest(digits(receiver.phone), digits(payload.phone)):
+    if is_recipient and not hmac.compare_digest(digits(shipment.receiver_phone), digits(payload.phone)):
         raise AuthError("DELIVERY_VALIDATION_FAILED", "Los datos de validación no coinciden.", status_code=422)
     if shipment.shipment_status != "EN_DESTINO":
         shipping.fail("Solo se entrega un envío recibido en la agencia de destino.")
@@ -71,7 +71,7 @@ def confirm_delivery(session, actor, shipment_id, payload):
         shipment_id=shipment_id, receiver_type="DESTINATARIO" if is_recipient else "TERCERO_AUTORIZADO",
         receiver_document_type="DNI", receiver_document_number=payload.receiver_dni,
         receiver_name=receiver.full_name if is_recipient else payload.full_name,
-        receiver_phone=receiver.phone if is_recipient else payload.phone,
+        receiver_phone=shipment.receiver_phone if is_recipient else payload.phone,
         delivered_at=now, validated_by_user_id=actor.user_id,
     )
     session.add(delivery)
