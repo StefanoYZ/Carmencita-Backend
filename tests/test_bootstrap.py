@@ -116,6 +116,7 @@ def test_every_openapi_operation_has_a_valid_spanish_summary() -> None:
         ("get", "/api/v1/pickups"): "Consultar recojos de agencia",
         ("post", "/api/v1/pickups"): "Registrar solicitud de recojo",
         ("post", "/api/v1/pickups/{pickup_id}/status"): "Actualizar recojo mediante transición",
+        ("post", "/api/v1/public/assistant/guide"): "Guiar datos sin acciones",
     }
     actual_summaries = {
         (method.lower(), path): operation.get("summary")
