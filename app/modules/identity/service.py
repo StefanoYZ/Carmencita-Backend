@@ -25,7 +25,7 @@ async def authenticate(
     refresh_service: RefreshTokenService,
 ) -> InternalUser:
     user = find_user_by_login(session, login)
-    stored_hash = user.password_hash if user is not None else dummy_password_hash()
+    stored_hash = user.password_hash if user is not None and user.password_hash else dummy_password_hash()
     password_matches = verify_password(password, stored_hash)
 
     if user is not None and not user.is_active:
@@ -41,7 +41,7 @@ async def authenticate(
             status_code=401,
         )
 
-    if user is None or not password_matches or user.role is None or not user.role.is_active:
+    if user is None or not password_matches or user.role is None or not user.role.is_active or not user.role.can_authenticate:
         raise AuthError(
             AUTH_INVALID_CREDENTIALS,
             "El usuario o la contraseña no son válidos.",
@@ -87,7 +87,7 @@ def get_active_user(session: Session, user_id: str | int) -> InternalUser:
         ) from exc
 
     user = get_user_with_access(session, parsed_id)
-    if user is None or not user.is_active or user.role is None or not user.role.is_active:
+    if user is None or not user.is_active or user.role is None or not user.role.is_active or not user.role.can_authenticate:
         raise AuthError(
             AUTH_INVALID_CREDENTIALS,
             "El token de autenticación no es válido.",
@@ -101,5 +101,5 @@ async def issue_access_and_refresh(
     refresh_service: RefreshTokenService,
 ) -> tuple[str, IssuedRefreshToken]:
     refresh_token = await refresh_service.issue(str(user.user_id))
-    access_token = create_access_token(str(user.user_id))
+    access_token = create_access_token(str(user.user_id), auth_version=user.auth_version)
     return access_token, refresh_token

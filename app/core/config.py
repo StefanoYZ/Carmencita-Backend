@@ -2,7 +2,7 @@ from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     secret_key: SecretStr | None = None
     jwt_secret_key: SecretStr | None = None
     redis_url: str = "redis://localhost:6379/0"
+    redis_timeout_seconds: int = Field(default=3, ge=1, le=30)
+    login_failure_limit: int = Field(default=10, ge=1)
+    login_failure_window_seconds: int = Field(default=900, ge=1)
+    login_pause_seconds: int = Field(default=300, ge=1)
     access_token_ttl_seconds: int = 600
     refresh_token_ttl_seconds: int = 604800
     refresh_cookie_name: str = "refresh_token"

@@ -28,12 +28,13 @@ def verify_password(password: str, hashed_password: str) -> bool:
         return False
 
 
-def create_access_token(user_id: str, *, now: datetime | None = None) -> str:
+def create_access_token(user_id: str, *, auth_version: int = 1, now: datetime | None = None) -> str:
     settings = get_settings()
     issued_at = now or datetime.now(UTC)
     payload = {
         "sub": user_id,
         "type": "access",
+        "ver": auth_version,
         "jti": str(uuid4()),
         "iat": issued_at,
         "exp": issued_at + timedelta(seconds=settings.access_token_ttl_seconds),
@@ -46,9 +47,14 @@ def decode_access_token(token: str) -> dict[str, object]:
         token,
         get_settings().require_secure_secret_key(),
         algorithms=[ALGORITHM],
-        options={"require": ["sub", "type", "jti", "iat", "exp"]},
+        options={"require": ["sub", "type", "jti", "iat", "exp", "ver"]},
         leeway=0,
     )
-    if payload.get("type") != "access" or not isinstance(payload.get("sub"), str):
+    if (
+        payload.get("type") != "access"
+        or not isinstance(payload.get("sub"), str)
+        or type(payload.get("ver")) is not int
+        or payload["ver"] < 1
+    ):
         raise jwt.InvalidTokenError("Las declaraciones del token de acceso no son válidas.")
     return payload

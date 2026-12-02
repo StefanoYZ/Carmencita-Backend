@@ -67,11 +67,29 @@ Lua en Redis real, migraciones concurrentes ni la integración completa del nave
 La configuración de firma de las pruebas es sintética y no habilita claves de
 desarrollo por defecto en la aplicación.
 
+Para Windows con PostgreSQL en PATH y Redis instalado en Ubuntu WSL:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.local_services --initialize
+$env:CARMENCITA_LOCAL_INTEGRATION = "1"
+.\.venv\Scripts\python.exe -m pytest tests/integration -q
+```
+
+El helper usa un clúster separado en `127.0.0.1:55432`, Redis autenticado en
+`127.0.0.1:56379` y credenciales privadas en
+`%LOCALAPPDATA%\Carmencita\local-development\development-credentials.json`.
+No modifica el PostgreSQL existente en 5432 ni sobrescribe un `.env` administrado
+por el usuario. Las pruebas nativas crean y eliminan únicamente su propia BD
+temporal `carmencita_test_*`; usan el DB lógico 14 del Redis aislado.
+
+Identity aplica un límite configurable de intentos fallidos mediante Redis
+(10 en 15 minutos, pausa de 5 minutos, `429` con `Retry-After`) y versiones de
+autorización para que un access token antiguo no reviva al reactivar una cuenta.
+
 ## Límites actuales
 
 - No desplegar esta versión ni ejecutar scripts contra cloud.
-- Agencias, `DRIVER` sin credenciales, revocación de access tokens al reactivar
-  cuentas, rate limiting RNF-21 y flujos comerciales siguen pendientes de completar
+- Agencias, creación contextual de `DRIVER` sin credenciales y flujos comerciales siguen pendientes de completar
   o verificar; Identity no se presenta como módulo terminado.
 - La futura importación legacy necesita mapeo y validación separados. No restaurar
   su esquema sobre la base nueva.

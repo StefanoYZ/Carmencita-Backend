@@ -5,10 +5,10 @@ ROLE_CATALOG = {
     "AGENCY_ADMIN": "Administrador limitado a una agencia.",
     "SECRETARY": "Operaciones de agencia y atencion al cliente.",
     "LOADER": "Operaciones de carga y acomodo.",
-    "DRIVER": "Operaciones de transporte.",
+    "DRIVER": "Identidad asignable a órdenes; sin acceso a la aplicación.",
 }
 
-OPERATIONAL_ROLE_NAMES = frozenset({"SECRETARY", "LOADER", "DRIVER"})
+OPERATIONAL_ROLE_NAMES = frozenset({"SECRETARY", "LOADER"})
 
 PERMISSION_CATALOG = {
     "USERS_READ": "Consultar usuarios internos.",

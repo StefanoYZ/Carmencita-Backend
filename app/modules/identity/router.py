@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Request, Response, status
 
 from app.core.config import get_settings
 from app.core.database import DbSession
+from app.core.rate_limits import LoginRateLimit
 from app.core.errors import (
     AUTHENTICATION_REQUIRED,
     AUTH_REFRESH_UNAVAILABLE,
@@ -37,6 +38,10 @@ AUTH_ERROR_RESPONSES = {
     422: {
         "model": ErrorResponse,
         "description": "La validación de la solicitud falló.",
+    },
+    429: {
+        "model": ErrorResponse,
+        "description": "Se alcanzó el límite de intentos; consultar Retry-After.",
     },
     503: {
         "model": ErrorResponse,
@@ -116,14 +121,23 @@ def _require_allowed_origin(request: Request) -> None:
     ),
 )
 async def login(
+    request: Request,
     payload: LoginRequest,
     response: Response,
     session: DbSession,
     refresh_service: RefreshService,
+    limiter: LoginRateLimit,
 ) -> AuthResponse:
     settings = get_settings()
     settings.validate_security_settings()
-    user = await authenticate(session, payload.username, payload.password, refresh_service)
+    ip = request.client.host if request.client else "unknown"
+    await limiter.check(ip, payload.username)
+    try:
+        user = await authenticate(session, payload.username, payload.password, refresh_service)
+    except AuthError as error:
+        if error.status_code == 401:
+            await limiter.record_failure(ip, payload.username)
+        raise
     try:
         access_token, refresh_token = await issue_access_and_refresh(user, refresh_service)
     except AuthError:
@@ -198,7 +212,7 @@ async def refresh(
         if exc.status_code == 401:
             _clear_refresh_cookie_on_error(exc)
         raise
-    access_token = create_access_token(str(user.user_id))
+    access_token = create_access_token(str(user.user_id), auth_version=user.auth_version)
     _set_refresh_cookie(response, rotated.token)
     return AccessTokenResponse(
         access_token=access_token,

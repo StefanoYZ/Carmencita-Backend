@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.core.database import Base, get_db
+from app.core.rate_limits import get_login_limiter
 from app.modules.identity.dependencies import get_refresh_token_service
 from app.core.security import hash_password
 from app.main import app
@@ -97,6 +98,14 @@ def api_client() -> Iterator[tuple[TestClient, sessionmaker[Session], FakeRefres
 
     app.dependency_overrides[get_db] = override_database
     app.dependency_overrides[get_refresh_token_service] = lambda: refresh_service
+    class UnlimitedTestLogin:
+        async def check(self, *args):
+            pass
+
+        async def record_failure(self, *args):
+            pass
+
+    app.dependency_overrides[get_login_limiter] = lambda: UnlimitedTestLogin()
     with TestClient(app, base_url="https://localhost") as client:
         yield client, session_factory, store
     app.dependency_overrides.clear()
@@ -622,6 +631,13 @@ def test_deactivating_user_revokes_all_refresh_tokens(api_client) -> None:
     inactive_refresh = client.post("/api/v1/auth/refresh")
     assert inactive_refresh.status_code == 401
     assert inactive_refresh.json()["error"]["code"] == "AUTH_INVALID_CREDENTIALS"
+    reactivated = client.patch(
+        f"/api/v1/users/{staff_id}", headers=headers, json={"isActive": True},
+    )
+    assert reactivated.status_code == 200
+    assert client.get(
+        "/api/v1/auth/me", headers={"Authorization": f"Bearer {staff_access_token}"},
+    ).status_code == 401
 
 
 def test_logout_clears_cookie_even_when_redis_is_unavailable(api_client) -> None:
@@ -734,3 +750,17 @@ def test_redis_failure_during_refresh_preserves_cookie(api_client) -> None:
     assert response.status_code == 503
     assert "set-cookie" not in response.headers
     assert client.cookies.get("refresh_token") == original
+
+
+def test_non_authenticating_role_cannot_obtain_tokens(api_client) -> None:
+    client, session_factory, _ = api_client
+    create_account(session_factory)
+    with session_factory() as session:
+        session.get(Role, 1).can_authenticate = False
+        session.commit()
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"username": "root01", "password": "correct horse battery staple"},
+    )
+    assert response.status_code == 401
+    assert "accessToken" not in response.json()

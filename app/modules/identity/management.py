@@ -134,6 +134,8 @@ def update_user(session: Session, user_id: int, payload: UserUpdate) -> UserResp
     if payload.is_active is False and user.role and user.role.role_name == "ADMIN":
         raise AuthError(AUTH_FORBIDDEN, "La cuenta raíz no se puede desactivar mediante la API.", status_code=403)
 
+    if payload.password is not None or (payload.is_active is not None and payload.is_active != user.is_active):
+        user.auth_version += 1
     if payload.phone is not None:
         duplicate = session.scalar(
             select(InternalUser.user_id).where(
@@ -250,6 +252,8 @@ def assign_role(session: Session, user_id: int, role_id: int) -> UserResponse:
         raise AuthError(AUTH_CONFLICT, "El usuario debe pertenecer a una agencia antes de asignarle un rol operativo.", status_code=409)
     if not role.is_active:
         raise AuthError(AUTH_CONFLICT, "No se puede asignar un rol inactivo.", status_code=409)
+    if user.role is None or user.role.role_id != role.role_id:
+        user.auth_version += 1
     user.role = role
     user.updated_at = _now()
     session.commit()

@@ -34,7 +34,10 @@ def get_current_user(
         raise AuthError(AUTHENTICATION_REQUIRED, "Se requiere un token de acceso Bearer válido.", status_code=401)
     try:
         payload = decode_access_token(credentials.credentials)
-        return get_active_user(session, str(payload["sub"]))
+        user = get_active_user(session, str(payload["sub"]))
+        if payload["ver"] != user.auth_version:
+            raise AuthError(AUTH_INVALID_TOKEN, "La sesión ya no está vigente.", status_code=401)
+        return user
     except jwt.InvalidTokenError as exc:
         raise AuthError(AUTH_INVALID_TOKEN, "El token de acceso no es válido o ha vencido.", status_code=401) from exc
     except AuthError as exc:
