@@ -1,9 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.core.config import settings
 from app.core.errors import register_error_handlers
+from app.core.availability import readiness
 
 
 app = FastAPI(
@@ -26,8 +27,22 @@ app.include_router(api_router, prefix=settings.api_prefix)
 
 
 @app.get("/health", tags=["system"], summary="Verificar estado del servicio")
-def health_check() -> dict[str, str]:
+def health_check(response: Response) -> dict[str, str]:
+    response.headers["Cache-Control"] = "no-store"
     return {"status": "ok", "service": settings.app_name}
+
+
+@app.head("/health", tags=["system"], summary="Comprobar proceso sin dependencias")
+def health_head():
+    return Response(headers={"Cache-Control": "no-store"})
+
+
+@app.get("/ready", tags=["system"], summary="Comprobar dependencias operativas")
+async def ready():
+    from fastapi.responses import JSONResponse
+    result = await readiness()
+    return JSONResponse(result, status_code=200 if result["status"] == "ready" else 503,
+                        headers={"Cache-Control": "no-store"})
 
 
 if __name__ == "__main__":

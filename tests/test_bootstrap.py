@@ -53,6 +53,8 @@ def test_every_openapi_operation_has_a_valid_spanish_summary() -> None:
         ("get", "/api/v1/permissions"): "Listar permisos disponibles",
         ("get", "/api/v1/permissions/{permission_id}"): "Consultar permiso disponible",
         ("get", "/health"): "Verificar estado del servicio",
+        ("head", "/health"): "Comprobar proceso sin dependencias",
+        ("get", "/ready"): "Comprobar dependencias operativas",
         ("get", "/api/v1/agencies"): "Listar agencias autorizadas",
         ("post", "/api/v1/agencies"): "Registrar agencia inactiva",
         ("get", "/api/v1/agencies/{agency_id}"): "Consultar agencia autorizada",

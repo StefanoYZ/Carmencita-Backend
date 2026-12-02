@@ -120,6 +120,12 @@ autorización para que un access token antiguo no reviva al reactivar una cuenta
 - [Recojos](app/modules/pickups/README.md).
 - [Asistente](app/modules/assistant/README.md).
 - [Reclamos y retención](app/modules/claims/README.md).
+- [Disponibilidad, recuperación y límites de SLA](docs/availability-recovery.md).
+
+Liveness `/health` no abre DB/Redis. Readiness `/ready` verifica ambos con plazos
+acotados y responde 503 si no están disponibles. El respaldo/restauración nativo
+incluye evidencias privadas e historial fiscal, es dry-run por defecto y se limita
+al entorno local aislado: no equivale a backup del legacy ni a un SLA productivo.
 
 SQL 001–015 se aplica solo mediante `scripts.apply_schema`. Las dependencias
 opcionales de GCS están en `requirements-gcs.txt`; no desactivar protecciones de
