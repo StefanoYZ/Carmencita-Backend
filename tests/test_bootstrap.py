@@ -92,6 +92,11 @@ def test_every_openapi_operation_has_a_valid_spanish_summary() -> None:
         ("get", "/api/v1/payments/{payment_id}/receipt"): "Consultar comprobante del pago",
         ("post", "/api/v1/payments/{payment_id}/receipt"): "Emitir comprobante del pago",
         ("get", "/api/v1/receipts/{receipt_id}/files/{kind}"): "Descargar archivo autorizado",
+        ("get", "/api/v1/public/tracking/{shipment_code}"): "Consultar tracking público mínimo",
+        ("post", "/api/v1/shipments/{shipment_id}/arrive"): "Recibir envío en destino",
+        ("post", "/api/v1/shipments/{shipment_id}/delivery"): "Validar entrega en destino",
+        ("get", "/api/v1/shipments/{shipment_id}/delivery"): "Consultar evidencia de entrega",
+        ("get", "/api/v1/shipments/{shipment_id}/label"): "Generar etiqueta QR autorizada",
     }
     actual_summaries = {
         (method.lower(), path): operation.get("summary")

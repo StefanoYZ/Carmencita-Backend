@@ -37,6 +37,7 @@ PERMISSION_CATALOG = {
     "PAYMENTS_CREATE": "Registrar cobros y conciliar intentos online.",
     "RECEIPTS_READ": "Consultar y descargar comprobantes autorizados.",
     "RECEIPTS_ISSUE": "Emitir y reintentar comprobantes de pagos aprobados.",
+    "DELIVERIES_CREATE": "Recibir envíos y validar entregas en agencia de destino.",
 }
 
 PERMISSION_ASSIGNABLE_ROLES = {
@@ -62,3 +63,5 @@ for permission in ("PAYMENTS_READ", "PAYMENTS_CREATE"):
 
 for permission in ("RECEIPTS_READ", "RECEIPTS_ISSUE"):
     PERMISSION_ASSIGNABLE_ROLES[permission] = frozenset({"ADMIN", "SECRETARY"})
+
+PERMISSION_ASSIGNABLE_ROLES["DELIVERIES_CREATE"] = frozenset({"ADMIN", "SECRETARY"})

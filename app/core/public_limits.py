@@ -25,10 +25,14 @@ return {1, 0}
 
 
 async def enforce_public_limit(request: Request, scope: str, *, limit: int, window: int) -> None:
-    settings = get_settings()
     # Never trust X-Forwarded-For in application code. Configure trusted proxies at the ASGI server.
     ip = request.client.host if request.client else "unknown"
-    digest = hmac.new(settings.require_secure_secret_key().encode(), ip.encode(), hashlib.sha256).hexdigest()
+    await enforce_subject_limit(scope, ip, limit=limit, window=window)
+
+
+async def enforce_subject_limit(scope: str, subject: str, *, limit: int, window: int) -> None:
+    settings = get_settings()
+    digest = hmac.new(settings.require_secure_secret_key().encode(), subject.encode(), hashlib.sha256).hexdigest()
     try:
         async with redis_client() as redis:
             allowed, retry = await redis.eval(
