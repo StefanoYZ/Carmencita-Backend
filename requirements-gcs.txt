@@ -1,0 +1,3 @@
+-r requirements.txt
+# Optional private GCS storage. Install only in a compatible, authorized environment.
+google-cloud-storage>=3.0,<4.0

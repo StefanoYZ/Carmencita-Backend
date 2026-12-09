@@ -1,0 +1,2 @@
+# Optional offline process-window estimates. Never required for business operations.
+codecarbon>=3,<4
